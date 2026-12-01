@@ -1042,7 +1042,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-slate-200">
           <div>
             <h2 id="tradeFormHeading" class="text-base font-extrabold text-slate-900">Log New CRT Setup</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Stop Loss dropdown automatically adapts to Gold (10–200 pips), Indices (10–200 points), and Forex (1.5–20 pips) rules.</p>
+            <p class="text-xs text-slate-500 mt-0.5">Stop Loss dropdown automatically adapts to Gold (10–200 pips), Indices (10–200 points), Crypto (100–2000 points), and Forex (1.5–20 pips) rules.</p>
           </div>
           <span id="formLivePreviewBadge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700 tabular-nums">
             Preview: —
@@ -1509,6 +1509,7 @@
                 <select id="newPairGroup" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none">
                   <option value="gold">Gold / XAUUSD (10–200 pips)</option>
                   <option value="indices">Indices / NASDAQ, US30 (10–200 points)</option>
+                  <option value="crypto">Crypto / BTCUSD (100–2000 points)</option>
                   <option value="forex">Forex Pair (1.5–20 pips)</option>
                 </select>
               </div>
@@ -1577,6 +1578,13 @@
         '100 points', '120 points', '150 points', '180 points', '200 points'
       ];
 
+      const SL_CRYPTO_OPTIONS = [
+        '100 points', '150 points', '200 points', '250 points', '300 points', '350 points',
+        '400 points', '450 points', '500 points', '550 points', '600 points', '650 points',
+        '700 points', '750 points', '800 points', '850 points', '900 points', '950 points',
+        '1000 points', '1200 points', '1500 points', '1800 points', '2000 points'
+      ];
+
       const SL_FOREX_OPTIONS = [
         '1.5 pips', '2 pips', '2.5 pips', '3 pips', '3.5 pips',
         '4 pips', '4.5 pips', '5 pips', '5.5 pips', '6 pips', '6.5 pips',
@@ -1586,9 +1594,10 @@
 
       function normalizePairGroup(group, pairName) {
         const sym = String(pairName || '').trim().toUpperCase();
-        if (group === 'gold' || group === 'indices' || group === 'forex') return group;
+        if (group === 'gold' || group === 'indices' || group === 'crypto' || group === 'forex') return group;
         if (sym === 'XAUUSD' || sym === 'GOLD' || sym === 'XAGUSD') return 'gold';
-        if (['NASDAQ', 'US30', 'US100', 'NAS100', 'SPX500', 'US500', 'GER40', 'UK100', 'BTCUSD'].includes(sym) || group === 'asset') return 'indices';
+        if (['BTCUSD', 'ETHUSD', 'SOLUSD', 'XRPUSD'].includes(sym)) return 'crypto';
+        if (['NASDAQ', 'US30', 'US100', 'NAS100', 'SPX500', 'US500', 'GER40', 'UK100'].includes(sym) || group === 'asset') return 'indices';
         return 'forex';
       }
 
@@ -1623,7 +1632,7 @@
         { pair: 'XAUUSD', pipSize: 0.1, pipValuePerLot: 10, group: 'gold' },
         { pair: 'NASDAQ', pipSize: 1, pipValuePerLot: 1, group: 'indices' },
         { pair: 'US30', pipSize: 1, pipValuePerLot: 1, group: 'indices' },
-        { pair: 'BTCUSD', pipSize: 1, pipValuePerLot: 1, group: 'indices' },
+        { pair: 'BTCUSD', pipSize: 1, pipValuePerLot: 1, group: 'crypto' },
         { pair: 'EURUSD', pipSize: 0.0001, pipValuePerLot: 10, group: 'forex' },
         { pair: 'USDJPY', pipSize: 0.01, pipValuePerLot: 6.5, group: 'forex' },
         { pair: 'GBPUSD', pipSize: 0.0001, pipValuePerLot: 10, group: 'forex' },
@@ -1667,7 +1676,11 @@
           if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
           const parsed = JSON.parse(raw);
           const loadedPairs = Array.isArray(parsed.pairs) && parsed.pairs.length
-            ? parsed.pairs.map(x => Object.assign({}, x, { group: normalizePairGroup(x.group, x.pair) }))
+            ? parsed.pairs.map(x => {
+                const sym = String(x.pair || '').trim().toUpperCase();
+                const rawGrp = (sym === 'BTCUSD' && x.group === 'indices') ? 'crypto' : x.group;
+                return Object.assign({}, x, { group: normalizePairGroup(rawGrp, x.pair) });
+              })
             : JSON.parse(JSON.stringify(DEFAULT_PAIRS));
           return {
             updatedAt: parsed.updatedAt || 0,
@@ -1967,6 +1980,7 @@
         const grp = normalizePairGroup(spec.group, spec.pair);
         if (grp === 'gold') return SL_GOLD_OPTIONS;
         if (grp === 'indices') return SL_INDICES_OPTIONS;
+        if (grp === 'crypto') return SL_CRYPTO_OPTIONS;
         return SL_FOREX_OPTIONS;
       }
 
@@ -2905,7 +2919,7 @@
         const badge = document.getElementById('formLivePreviewBadge');
 
         const spec = getPairSpec(pair);
-        const unitLabel = normalizePairGroup(spec.group, spec.pair) === 'indices' ? 'points' : 'pips';
+        const unitLabel = normalizePairGroup(spec.group, spec.pair) === 'indices' || normalizePairGroup(spec.group, spec.pair) === 'crypto' ? 'points' : 'pips';
         const slPipsVal = parseSLPips(sl);
         const hasPrices = Boolean(entry && tpPrice);
         const sim = hasPrices ? computeTradeMetrics({ pair, position, entry, sl, tpPrice, outcome }) : null;
@@ -3626,7 +3640,7 @@
         document.getElementById('rcActualRiskLine').textContent = `Actual Risk: $${actualRiskDollars.toFixed(2)} (${actualRiskPct.toFixed(2)}%)`;
         document.getElementById('rcPipSize').textContent = spec.pipSize;
         document.getElementById('rcPipValue').textContent = `$${Number(spec.pipValuePerLot).toFixed(2)}`;
-        const slUnit = normalizePairGroup(spec.group, spec.pair) === 'indices' ? 'points' : 'pips';
+        const slUnit = normalizePairGroup(spec.group, spec.pair) === 'indices' || normalizePairGroup(spec.group, spec.pair) === 'crypto' ? 'points' : 'pips';
         document.getElementById('rcSLDist').textContent = `${slPips} ${slUnit}`;
         document.getElementById('rcActualPct').textContent = `${actualRiskPct.toFixed(2)}%`;
 
@@ -3705,6 +3719,7 @@
                 <select data-pair-idx="${idx}" data-field="group" ${isEditing ? '' : 'disabled tabindex="-1"'} class="${selectCls}">
                   <option value="gold" ${p.group === 'gold' ? 'selected' : ''}>Gold (10–200 pips)</option>
                   <option value="indices" ${p.group === 'indices' ? 'selected' : ''}>Indices (10–200 points)</option>
+                  <option value="crypto" ${p.group === 'crypto' ? 'selected' : ''}>Crypto (100–2000 points)</option>
                   <option value="forex" ${p.group === 'forex' ? 'selected' : ''}>Forex (1.5–20 pips)</option>
                 </select>
               </td>
@@ -4119,11 +4134,11 @@
         XLSX.utils.book_append_sheet(wb, wsRC, 'Risk Calculator');
 
         // Sheet 4: Lists
-        const maxRows = Math.max(appState.pairs.length, SL_GOLD_OPTIONS.length, SL_INDICES_OPTIONS.length, SL_FOREX_OPTIONS.length);
+        const maxRows = Math.max(appState.pairs.length, SL_GOLD_OPTIONS.length, SL_INDICES_OPTIONS.length, SL_CRYPTO_OPTIONS.length, SL_FOREX_OPTIONS.length);
         const listsAOA = [
           ['CRT DROPDOWN LISTS & INSTRUMENT SPECS'],
           [],
-          ['Currency Pair', 'Pip Size', 'Pip Value ($/Lot)', 'Gold SL (XAUUSD)', 'Indices SL (NASDAQ/US30)', 'Forex SL', 'TP Targets', 'Timeframes', 'Outcome', 'Max Daily Loss (R)']
+          ['Currency Pair', 'Pip Size', 'Pip Value ($/Lot)', 'Gold SL (XAUUSD)', 'Indices SL (NASDAQ/US30)', 'Crypto SL (BTCUSD)', 'Forex SL', 'TP Targets', 'Timeframes', 'Outcome', 'Max Daily Loss (R)']
         ];
         for (let i = 0; i < maxRows; i++) {
           const p = appState.pairs[i];
@@ -4133,6 +4148,7 @@
             p ? p.pipValuePerLot : '',
             SL_GOLD_OPTIONS[i] || '',
             SL_INDICES_OPTIONS[i] || '',
+            SL_CRYPTO_OPTIONS[i] || '',
             SL_FOREX_OPTIONS[i] || '',
             TP_OPTIONS[i] || '',
             TF_OPTIONS[i] || '',
@@ -4143,7 +4159,7 @@
         const wsLists = XLSX.utils.aoa_to_sheet(listsAOA);
         wsLists['!cols'] = [
           { wch: 15 }, { wch: 11 }, { wch: 18 }, { wch: 16 },
-          { wch: 22 }, { wch: 14 }, { wch: 13 }, { wch: 13 }, { wch: 13 }, { wch: 18 }
+          { wch: 22 }, { wch: 18 }, { wch: 14 }, { wch: 13 }, { wch: 13 }, { wch: 13 }, { wch: 18 }
         ];
         XLSX.utils.book_append_sheet(wb, wsLists, 'Lists');
 
