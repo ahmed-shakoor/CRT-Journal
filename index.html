@@ -83,9 +83,9 @@
     h1, h2, h3, p, code, label, th, [id^="kpi"], [id^="rc"] { overflow-wrap: anywhere; }
     input, select, textarea, button { max-width: 100%; min-width: 0; }
     input[type="date"], input[type="time"] { min-width: 0; width: 100%; }
-    #filterCustomDateWrap { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 0.5rem; }
-    #filterCustomDateWrap.hidden { display: none; }
-    #filterCustomDateWrap input[type="date"] { width: auto; min-width: 8.75rem; }
+    #filterCustomDateWrap, #eqCustomDateWrap { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 0.5rem; }
+    #filterCustomDateWrap.hidden, #eqCustomDateWrap.hidden { display: none; }
+    #filterCustomDateWrap input[type="date"], #eqCustomDateWrap input[type="date"] { width: auto; min-width: 8.75rem; }
     .exec-card .flex.justify-between, header .flex.justify-between { flex-wrap: wrap; gap: .25rem .75rem; }
     table { width: 100%; max-width: 100%; }
     .chart-box canvas { max-width: 100% !important; }
@@ -163,6 +163,41 @@
       table.rt-xl td[data-label="Actions"], table.rt-xl td[data-label="Action"] { grid-column:1 / -1; }
       table.rt-xl td select, table.rt-xl td input { max-width:100%; width:100%; }
       table.rt-xl td > .inline-flex.items-center.justify-center { justify-content:flex-start; }
+    }
+
+    /* ===== Calendar Heatmap ===== */
+    .cal-heatmap-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 0.375rem;
+    }
+    .cal-cell {
+      min-height: 4.35rem;
+      border-radius: 0.5rem;
+      border: 1px solid #E2E8F0;
+      padding: 0.35rem 0.45rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+    }
+    .cal-cell-active {
+      cursor: pointer;
+    }
+    .cal-cell-active:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08);
+    }
+    .cal-cell-selected {
+      outline: 2px solid #4F46E5;
+      outline-offset: 1px;
+    }
+    html.dark .cal-cell-selected {
+      outline-color: #818CF8;
+    }
+    @media (max-width: 639px) {
+      .cal-heatmap-grid { gap: 0.25rem; }
+      .cal-cell { min-height: 3.65rem; padding: 0.25rem 0.3rem; }
     }
 
     /* ===== Theme palette (light = default, dark = html.dark) ===== */
@@ -770,6 +805,83 @@
         </div>
       </div>
 
+      <!-- SECTION 1B: CALENDAR HEATMAP (DAILY NET P&L & TRADE COUNT) -->
+      <div class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300 pb-2">
+          <div class="flex items-center gap-2">
+            <span class="w-1.5 h-5 bg-emerald-600 rounded-xs"></span>
+            <h2 class="text-sm sm:text-base font-extrabold tracking-wide text-slate-900 uppercase">Daily P&amp;L Calendar Heatmap</h2>
+          </div>
+          <span class="text-xs font-medium text-slate-500">Click any active day to inspect trades</span>
+        </div>
+
+        <div class="exec-card p-4 sm:p-5 space-y-4">
+          <!-- Calendar Top Controls & Monthly Summary Strip -->
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-3 border-b border-slate-200">
+            <!-- Month Switcher -->
+            <div class="flex items-center gap-2">
+              <button id="calPrevMonthBtn" type="button" class="p-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition" title="Previous month" aria-label="Previous month">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/></svg>
+              </button>
+              <div id="calMonthTitle" class="min-w-[9.5rem] text-center text-sm sm:text-base font-extrabold text-slate-900 tabular-nums">November 2026</div>
+              <button id="calNextMonthBtn" type="button" class="p-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition" title="Next month" aria-label="Next month">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+              </button>
+              <button id="calLatestMonthBtn" type="button" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-300 text-xs font-semibold text-slate-700 hover:text-indigo-700 transition">Latest Active</button>
+            </div>
+
+            <!-- Monthly Metrics & Color Legend -->
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs tabular-nums">
+              <div class="flex items-center gap-3 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200">
+                <span class="text-slate-500">Month Net R: <strong id="calMonthNetR" class="font-extrabold text-emerald-600">+0.00R</strong></span>
+                <span class="text-slate-300">|</span>
+                <span class="text-slate-500">Trades: <strong id="calMonthTrades" class="font-bold text-slate-900">0</strong></span>
+                <span class="text-slate-300">|</span>
+                <span class="text-slate-500">Green / Red Days: <strong id="calMonthWinLossDays" class="font-bold text-slate-900">0 / 0</strong></span>
+              </div>
+
+              <!-- Intensity Legend -->
+              <div class="flex items-center gap-1 text-[10.5px] font-semibold text-slate-500" title="Daily Net R Intensity">
+                <span>Loss</span>
+                <span class="w-3 h-3 rounded-xs bg-rose-200 border border-rose-300"></span>
+                <span class="w-3 h-3 rounded-xs bg-rose-100 border border-rose-200"></span>
+                <span class="w-3 h-3 rounded-xs bg-slate-100 border border-slate-200"></span>
+                <span class="w-3 h-3 rounded-xs bg-emerald-100 border border-emerald-200"></span>
+                <span class="w-3 h-3 rounded-xs bg-emerald-200 border border-emerald-300"></span>
+                <span class="w-3 h-3 rounded-xs bg-emerald-300 border border-emerald-300"></span>
+                <span>Profit</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Weekday Header Row (Mon - Sun) -->
+          <div class="cal-heatmap-grid text-center text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+            <div>Mon</div>
+            <div>Tue</div>
+            <div>Wed</div>
+            <div>Thu</div>
+            <div>Fri</div>
+            <div class="text-slate-400">Sat</div>
+            <div class="text-slate-400">Sun</div>
+          </div>
+
+          <!-- Monthly Day Cells Grid -->
+          <div id="calHeatmapGrid" class="cal-heatmap-grid tabular-nums"></div>
+
+          <!-- Selected Day Drill-Down Drawer -->
+          <div id="calDayDrilldown" class="hidden pt-3 border-t border-slate-200 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="calDrilldownDate" class="text-xs sm:text-sm font-extrabold text-slate-900">2026-11-10</span>
+                <span id="calDrilldownSummary" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 tabular-nums">2 trades • +57.17R</span>
+              </div>
+              <button id="calCloseDrilldownBtn" type="button" class="text-xs font-semibold text-slate-500 hover:text-slate-800 px-2 py-1 rounded hover:bg-slate-100 transition">Close &times;</button>
+            </div>
+            <div id="calDrilldownList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs"></div>
+          </div>
+        </div>
+      </div>
+
       <!-- SECTION 2: OVERVIEW KPI STRIP (6 CARDS) -->
       <div class="space-y-3">
         <div class="flex items-center gap-2 border-b border-slate-300 pb-1.5">
@@ -982,26 +1094,82 @@
           </div>
         </div>
 
-        <!-- Two Smooth Line Charts -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div class="exec-card p-4">
-            <div class="flex items-center justify-between mb-2">
-              <h3 class="text-sm font-bold text-slate-900">Equity Curve — Cumulative R</h3>
-              <span class="text-[11px] font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">Running Total</span>
+        <!-- Option 3: High-Watermark Envelope & Multi-Drawdown Stress View -->
+        <div class="exec-card p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 id="eqChartTitle" class="text-sm font-bold text-slate-900">Equity Curve &amp; High-Watermark Drawdown Envelope</h3>
+                <span id="eqMaxDdCalloutBadge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 tabular-nums">
+                  Max DD: 0.00R
+                </span>
+              </div>
+              <p id="eqChartSubtitle" class="text-[11px] text-slate-500 mt-0.5">Unified R-axis: Dashed ceiling tracks Peak Equity; crimson shading highlights underwater drawdown zones</p>
             </div>
-            <div class="chart-box h-[260px]">
-              <canvas id="chartEquityCurve"></canvas>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <!-- Mode Dropdown: Your Curve vs Multi-Drawdown Stress View -->
+              <div id="eqViewModeControls" class="inline-flex items-center">
+                <select id="eqViewModeSelect" aria-label="Equity view mode" class="rounded-lg bg-slate-100 hover:bg-slate-200/70 border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-900 focus:border-indigo-600 focus:outline-none cursor-pointer transition tabular-nums">
+                  <option value="curve">Your Curve (+0R / 0R)</option>
+                  <option value="stress">Multi-Drawdown Stress View</option>
+                </select>
+              </div>
+
+              <!-- Stress Sub-View Dropdown: Overlay Curves | Episode Stems | Recovery Matrix | Recovery Trajectory -->
+              <div id="eqStressSubControls" class="hidden inline-flex items-center">
+                <select id="eqStressSubSelect" aria-label="Multi-drawdown visualization style" class="rounded-lg bg-slate-100 hover:bg-slate-200/70 border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-indigo-600 focus:border-indigo-600 focus:outline-none cursor-pointer transition">
+                  <option value="overlay">Overlay Curves</option>
+                  <option value="stems">Episode Stems</option>
+                  <option value="matrix">Recovery Matrix</option>
+                  <option value="trajectory">Recovery Trajectory</option>
+                </select>
+              </div>
+
+              <!-- Max DD Pin Toggle -->
+              <button type="button" id="eqMaxDdPinBtn" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-[11px] font-semibold text-slate-600 transition" aria-pressed="false" title="Highlight peak-to-trough Max Drawdown zone">
+                <span id="eqMaxDdPinDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                <span id="eqMaxDdPinLabel">Max DD Pin: OFF</span>
+              </button>
+
+              <div id="eqLegendPills" class="hidden xl:flex items-center gap-1.5">
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-indigo-600 bg-indigo-50 px-2 py-1 rounded-md">
+                  <span class="w-2 h-2 rounded-full bg-indigo-600"></span>Cumulative R
+                </span>
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-1 rounded-md">
+                  <span class="w-3 border-t-2 border-dashed border-slate-500"></span>Peak R
+                </span>
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-rose-600 bg-rose-50 px-2 py-1 rounded-md">
+                  <span class="w-2.5 h-2.5 rounded-xs bg-rose-500/25 border border-rose-500"></span>Drawdown
+                </span>
+              </div>
+
+              <div id="eqRangeControls" class="inline-flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200 text-[11px] font-semibold" role="group" aria-label="Equity curve viewport range">
+                <button type="button" data-eq-range="all" class="eq-range-btn px-2.5 py-1 rounded-md bg-white text-indigo-600 font-bold shadow-2xs transition">All</button>
+                <button type="button" data-eq-range="100" class="eq-range-btn px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition">Last 100</button>
+                <button type="button" data-eq-range="50" class="eq-range-btn px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition">Last 50</button>
+                <button type="button" data-eq-range="maxdd" class="eq-range-btn hidden px-2.5 py-1 rounded-md text-rose-600 hover:text-rose-700 transition tabular-nums" title="Click repeatedly to step through every loss one by one">Zoom Losses</button>
+              </div>
+
+              <select id="eqDatePreset" aria-label="Filter equity curve by date range" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 focus:outline-none">
+                <option value="ALL">All Dates</option>
+                <option value="THIS_WEEK">This Week</option>
+                <option value="THIS_MONTH">This Month</option>
+                <option value="LAST_30">Last 30 Days</option>
+                <option value="CUSTOM">Custom Range...</option>
+              </select>
+
+              <div id="eqCustomDateWrap" class="hidden inline-flex items-center gap-2 shrink-0">
+                <label for="eqDateFrom" class="text-xs font-medium text-slate-500 whitespace-nowrap">From</label>
+                <input id="eqDateFrom" type="date" aria-label="Equity curve from date" title="From Date" class="w-auto rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 tabular-nums focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 focus:outline-none" />
+                <label for="eqDateTo" class="text-xs font-medium text-slate-500 whitespace-nowrap">To</label>
+                <input id="eqDateTo" type="date" aria-label="Equity curve to date" title="To Date" class="w-auto rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 tabular-nums focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 focus:outline-none" />
+              </div>
             </div>
           </div>
 
-          <div class="exec-card p-4">
-            <div class="flex items-center justify-between mb-2">
-              <h3 class="text-sm font-bold text-slate-900">Drawdown Curve — Peak-to-Trough R</h3>
-              <span class="text-[11px] font-semibold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-md">Underwater Equity</span>
-            </div>
-            <div class="chart-box h-[260px]">
-              <canvas id="chartDrawdownCurve"></canvas>
-            </div>
+          <div class="chart-box h-[300px] sm:h-[330px]">
+            <canvas id="chartEquityEnvelope"></canvas>
           </div>
         </div>
 
@@ -2327,6 +2495,79 @@
         return config;
       }
 
+      // Pulsing Live Beacon Plugin for the latest/current point on the Equity Curve
+      let eqPulseRafId = null;
+      const eqLivePulsePlugin = {
+        id: 'eqLivePulse',
+        afterDatasetsDraw(chart) {
+          if (chart.canvas.id !== 'chartEquityEnvelope') return;
+          if ((window.__eqViewMode || 'curve') !== 'curve') return;
+          const meta = chart.getDatasetMeta(1);
+          if (!meta || !meta.data || !meta.data.length) return;
+          const lastIdx = meta.data.length - 1;
+          const ptEl = meta.data[lastIdx];
+          if (!ptEl || ptEl.skip) return;
+
+          const { x, y } = ptEl.getProps(['x', 'y'], true);
+          if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+
+          const now = performance.now();
+          const period = 1800; // 1.8s smooth pulse cycle
+          const t = (now % period) / period;
+          const ease = 1 - Math.pow(1 - t, 2.2);
+
+          const isDrawdown = Boolean(chart.config._eqLastIsDrawdown);
+          const coreColor = isDrawdown ? '#E11D48' : '#10B981';
+          const haloRgb = isDrawdown ? '225, 29, 72' : '16, 185, 129';
+
+          const ctx = chart.ctx;
+          ctx.save();
+
+          // Outer expanding radar ring
+          const ringRadius = 6 + ease * 13;
+          const ringAlpha = Math.max(0, 0.58 * (1 - t));
+          ctx.beginPath();
+          ctx.arc(x, y, ringRadius, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${haloRgb}, ${ringAlpha * 0.35})`;
+          ctx.fill();
+          ctx.lineWidth = 1.75;
+          ctx.strokeStyle = `rgba(${haloRgb}, ${ringAlpha})`;
+          ctx.stroke();
+
+          // Subtle breathing inner glow
+          const breathe = 0.5 + 0.5 * Math.sin((now / period) * Math.PI * 2);
+          ctx.beginPath();
+          ctx.arc(x, y, 7.5 + breathe * 1.5, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${haloRgb}, ${0.22 + breathe * 0.14})`;
+          ctx.fill();
+
+          // Crisp white/surface ring + solid live emerald/crimson dot
+          ctx.beginPath();
+          ctx.arc(x, y, 5.2, 0, Math.PI * 2);
+          ctx.fillStyle = coreColor;
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = chartTheme().surface;
+          ctx.stroke();
+
+          ctx.restore();
+
+          if (!eqPulseRafId) {
+            eqPulseRafId = requestAnimationFrame(() => {
+              eqPulseRafId = null;
+              const activeChart = charts['chartEquityEnvelope'];
+              const dashPanel = document.getElementById('tab-dashboard');
+              if (activeChart && (!dashPanel || !dashPanel.classList.contains('hidden')) && (window.__eqViewMode || 'curve') === 'curve') {
+                activeChart.draw();
+              }
+            });
+          }
+        }
+      };
+      if (typeof Chart !== 'undefined' && Chart.register) {
+        Chart.register(eqLivePulsePlugin);
+      }
+
       function upsertChart(id, config) {
         const canvas = document.getElementById(id);
         if (!canvas) return;
@@ -2338,6 +2579,7 @@
         if (charts[id]) {
           charts[id].data = config.data;
           charts[id].options = config.options;
+          charts[id].config._eqLastIsDrawdown = Boolean(config._eqLastIsDrawdown);
           charts[id].update();
         } else {
           charts[id] = new Chart(canvas.getContext('2d'), config);
@@ -2658,31 +2900,942 @@
           options: baseHorizontalBarOptions('R', v => `1:${Number(v).toFixed(1)}`)
         });
 
-        // 13. Equity Curve — Cumulative R (Smooth Line)
-        const eqLabels = analytics.equitySeries.map((pt, i) => `#${i + 1} (${pt.shortDate})`);
-        const eqData = analytics.equitySeries.map(pt => Number(pt.cumR.toFixed(2)));
-        upsertChart('chartEquityCurve', {
+        // 13. High-Watermark Envelope & Multi-Drawdown Stress View (Unified Single-Axis Canvas)
+        window.__eqRangeMode = window.__eqRangeMode || 'all';
+        window.__eqViewMode = window.__eqViewMode || 'curve';
+        window.__eqStressSubMode = window.__eqStressSubMode || 'overlay';
+        window.__eqMaxDdCycleIdx = window.__eqMaxDdCycleIdx || 0;
+        window.__eqMaxDdPinned = Boolean(window.__eqMaxDdPinned);
+
+        function getEquityDateBounds() {
+          const presetEl = document.getElementById('eqDatePreset');
+          if (!presetEl) return { from: null, to: null };
+          const preset = presetEl.value;
+          const today = new Date();
+          today.setHours(0, 0, 0, 0);
+          if (preset === 'THIS_WEEK') {
+            const monday = new Date(today);
+            monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
+            const sunday = new Date(monday);
+            sunday.setDate(monday.getDate() + 6);
+            return { from: localISODate(monday), to: localISODate(sunday) };
+          }
+          if (preset === 'THIS_MONTH') {
+            return {
+              from: localISODate(new Date(today.getFullYear(), today.getMonth(), 1)),
+              to: localISODate(new Date(today.getFullYear(), today.getMonth() + 1, 0))
+            };
+          }
+          if (preset === 'LAST_30') {
+            const start = new Date(today);
+            start.setDate(today.getDate() - 29);
+            return { from: localISODate(start), to: localISODate(today) };
+          }
+          if (preset === 'CUSTOM') {
+            const fEl = document.getElementById('eqDateFrom');
+            const tEl = document.getElementById('eqDateTo');
+            const f = (fEl && fEl.value) || null;
+            const t = (tEl && tEl.value) || null;
+            if (f && t && f > t) return { from: t, to: f };
+            return { from: f, to: t };
+          }
+          return { from: null, to: null };
+        }
+
+        const eqDatePresetEl = document.getElementById('eqDatePreset');
+        const eqCustomWrapEl = document.getElementById('eqCustomDateWrap');
+        if (eqDatePresetEl && !eqDatePresetEl.dataset.bound) {
+          eqDatePresetEl.dataset.bound = '1';
+          const onEqDateChange = () => {
+            if (eqCustomWrapEl) {
+              eqCustomWrapEl.classList.toggle('hidden', eqDatePresetEl.value !== 'CUSTOM');
+            }
+            window.__eqMaxDdCycleIdx = 0;
+            if (lastAnalytics) renderAllCharts(lastAnalytics);
+          };
+          eqDatePresetEl.addEventListener('change', onEqDateChange);
+          ['eqDateFrom', 'eqDateTo'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+              el.addEventListener('input', onEqDateChange);
+              el.addEventListener('change', onEqDateChange);
+            }
+          });
+        }
+        if (eqDatePresetEl && eqCustomWrapEl) {
+          eqCustomWrapEl.classList.toggle('hidden', eqDatePresetEl.value !== 'CUSTOM');
+        }
+
+        const { from: eqFrom, to: eqTo } = getEquityDateBounds();
+        const rawFullSeries = analytics.equitySeries || [];
+        const fullSeries = (eqFrom || eqTo)
+          ? rawFullSeries.filter(pt => (!eqFrom || pt.date >= eqFrom) && (!eqTo || pt.date <= eqTo))
+          : rawFullSeries;
+
+        let runningPeak = 0;
+        let runningPeakIdx = -1;
+        let deepestDd = 0;
+        const enrichedEq = fullSeries.map((pt, i) => {
+          if (pt.cumR > runningPeak) {
+            runningPeak = pt.cumR;
+            runningPeakIdx = i;
+          }
+          if (pt.drawdownR < deepestDd) {
+            deepestDd = pt.drawdownR;
+          }
+          return { ...pt, tradeNum: pt.index || (i + 1), peakR: runningPeak, peakIdx: runningPeakIdx };
+        });
+
+        // Dynamically collect ALL losing trades in chronological order (scales automatically to any number of losses)
+        const lossIndices = [];
+        enrichedEq.forEach((pt, i) => {
+          if (pt.outcome === 'Loss' || pt.realizedR < -1e-6) {
+            lossIndices.push(i);
+          }
+        });
+        if (window.__eqMaxDdCycleIdx >= lossIndices.length) {
+          window.__eqMaxDdCycleIdx = 0;
+        }
+        const activeLossIdx = lossIndices.length > 0
+          ? lossIndices[window.__eqMaxDdCycleIdx]
+          : -1;
+
+        // Extract distinct underwater drawdown episodes (Peak -> Trough -> Full Recovery)
+        const drawdownEpisodes = [];
+        let curEp = null;
+        enrichedEq.forEach((pt, i) => {
+          if (pt.drawdownR < -1e-6) {
+            if (!curEp) {
+              const startIdx = i > 0 ? i - 1 : 0;
+              curEp = {
+                id: drawdownEpisodes.length + 1,
+                startIdx,
+                peakTradeNum: enrichedEq[startIdx].tradeNum,
+                peakDate: enrichedEq[startIdx].shortDate,
+                peakR: enrichedEq[startIdx].peakR,
+                troughIdx: i,
+                troughTradeNum: pt.tradeNum,
+                troughDate: pt.shortDate,
+                maxDepthR: pt.drawdownR,
+                endIdx: i,
+                recovered: false,
+                points: [0, Number(pt.drawdownR.toFixed(2))]
+              };
+            } else {
+              curEp.endIdx = i;
+              curEp.points.push(Number(pt.drawdownR.toFixed(2)));
+              if (pt.drawdownR <= curEp.maxDepthR) {
+                curEp.maxDepthR = pt.drawdownR;
+                curEp.troughIdx = i;
+                curEp.troughTradeNum = pt.tradeNum;
+                curEp.troughDate = pt.shortDate;
+              }
+            }
+          } else if (curEp) {
+            curEp.endIdx = i;
+            curEp.recovered = true;
+            curEp.points.push(0);
+            drawdownEpisodes.push(curEp);
+            curEp = null;
+          }
+        });
+        if (curEp) drawdownEpisodes.push(curEp);
+
+        // Update View Mode dropdown option text & state
+        const viewSelect = document.getElementById('eqViewModeSelect');
+        if (viewSelect) {
+          const curveOpt = viewSelect.querySelector('option[value="curve"]');
+          if (curveOpt) {
+            const activeCumR = fullSeries.length > 0 ? fullSeries[fullSeries.length - 1].cumR : 0;
+            const netStr = `${activeCumR >= 0 ? '+' : ''}${Math.round(activeCumR).toLocaleString()}R`;
+            const ddStr = `${deepestDd === 0 ? '0R' : (Math.abs(deepestDd) >= 10 ? `${deepestDd.toFixed(0)}R` : `${deepestDd.toFixed(2).replace(/\.00$/, '')}R`)}`;
+            curveOpt.textContent = `Your Curve (${netStr} / ${ddStr})`;
+          }
+          if (!viewSelect.dataset.bound) {
+            viewSelect.dataset.bound = '1';
+            viewSelect.addEventListener('change', (e) => {
+              window.__eqViewMode = e.target.value || 'curve';
+              if (lastAnalytics) renderAllCharts(lastAnalytics);
+            });
+          }
+          viewSelect.value = window.__eqViewMode || 'curve';
+        }
+
+        // Update Max DD Pin button
+        const pinBtn = document.getElementById('eqMaxDdPinBtn');
+        const pinDot = document.getElementById('eqMaxDdPinDot');
+        const pinLabel = document.getElementById('eqMaxDdPinLabel');
+        if (pinBtn) {
+          if (window.__eqViewMode === 'curve') {
+            pinBtn.classList.remove('hidden');
+            if (!pinBtn.dataset.bound) {
+              pinBtn.dataset.bound = '1';
+              pinBtn.addEventListener('click', () => {
+                window.__eqMaxDdPinned = !window.__eqMaxDdPinned;
+                if (lastAnalytics) renderAllCharts(lastAnalytics);
+              });
+            }
+            pinBtn.setAttribute('aria-pressed', String(window.__eqMaxDdPinned));
+            if (window.__eqMaxDdPinned) {
+              pinBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-50 border-2 border-slate-900 dark:border-rose-400 text-[11px] font-bold text-rose-700 shadow-2xs transition';
+              if (pinDot) pinDot.className = 'w-2 h-2 rounded-full bg-rose-600';
+              if (pinLabel) pinLabel.textContent = 'Max DD Pin: ON';
+            } else {
+              pinBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-[11px] font-semibold text-slate-600 transition';
+              if (pinDot) pinDot.className = 'w-2 h-2 rounded-full bg-slate-400';
+              if (pinLabel) pinLabel.textContent = 'Max DD Pin: OFF';
+            }
+          } else {
+            pinBtn.classList.add('hidden');
+          }
+        }
+
+        // Update Max DD / Active Loss Callout Badge & Dynamic Loss-Cycling Zoom Button
+        const ddBadge = document.getElementById('eqMaxDdCalloutBadge');
+        const zoomDdBtn = document.querySelector('#eqRangeControls [data-eq-range="maxdd"]');
+        const firstMaxDdPt = deepestDd < -1e-6 ? enrichedEq.find(pt => Math.abs(pt.drawdownR - deepestDd) < 1e-4) : null;
+        if (ddBadge && zoomDdBtn) {
+          if (lossIndices.length > 0 && activeLossIdx >= 0) {
+            const activePt = enrichedEq[activeLossIdx];
+            if (window.__eqRangeMode === 'maxdd') {
+              ddBadge.textContent = `Loss ${window.__eqMaxDdCycleIdx + 1}/${lossIndices.length}: ${activePt.realizedR.toFixed(2)}R (#${activePt.tradeNum} • ${activePt.shortDate} • DD ${activePt.drawdownR.toFixed(2)}R)`;
+            } else if (firstMaxDdPt) {
+              ddBadge.textContent = `Max DD: ${deepestDd.toFixed(2)}R (#${firstMaxDdPt.tradeNum} • ${firstMaxDdPt.shortDate})`;
+            } else {
+              ddBadge.textContent = `Losses: ${lossIndices.length}`;
+            }
+            ddBadge.classList.remove('hidden');
+            zoomDdBtn.classList.remove('hidden');
+            zoomDdBtn.textContent = window.__eqRangeMode === 'maxdd'
+              ? `Zoom Loss (${window.__eqMaxDdCycleIdx + 1}/${lossIndices.length})`
+              : `Zoom Losses (${lossIndices.length})`;
+          } else {
+            ddBadge.classList.add('hidden');
+            zoomDdBtn.classList.add('hidden');
+            if (window.__eqRangeMode === 'maxdd') window.__eqRangeMode = 'all';
+          }
+        }
+
+        const rangeWrap = document.getElementById('eqRangeControls');
+        const legendPills = document.getElementById('eqLegendPills');
+        const chartTitleEl = document.getElementById('eqChartTitle');
+        const chartSubEl = document.getElementById('eqChartSubtitle');
+
+        window.__eqLossCount = lossIndices.length;
+        if (rangeWrap && !rangeWrap.dataset.bound) {
+          rangeWrap.dataset.bound = '1';
+          rangeWrap.querySelectorAll('.eq-range-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const clickedRange = btn.getAttribute('data-eq-range') || 'all';
+              const totalLosses = window.__eqLossCount || 0;
+              if (clickedRange === 'maxdd') {
+                if (window.__eqRangeMode === 'maxdd' && totalLosses > 1) {
+                  window.__eqMaxDdCycleIdx = (window.__eqMaxDdCycleIdx + 1) % totalLosses;
+                } else {
+                  window.__eqRangeMode = 'maxdd';
+                  window.__eqMaxDdCycleIdx = 0;
+                }
+              } else {
+                window.__eqRangeMode = clickedRange;
+                window.__eqMaxDdCycleIdx = 0;
+              }
+              if (lastAnalytics) renderAllCharts(lastAnalytics);
+            });
+          });
+        }
+        if (rangeWrap) {
+          rangeWrap.classList.toggle('hidden', window.__eqViewMode === 'stress');
+          rangeWrap.querySelectorAll('.eq-range-btn').forEach(btn => {
+            const active = btn.getAttribute('data-eq-range') === window.__eqRangeMode;
+            btn.className = active
+              ? 'eq-range-btn px-2.5 py-1 rounded-md bg-white text-indigo-600 font-bold shadow-2xs transition tabular-nums'
+              : `eq-range-btn ${btn.classList.contains('hidden') ? 'hidden ' : ''}px-2.5 py-1 rounded-md ${btn.getAttribute('data-eq-range') === 'maxdd' ? 'text-rose-600 hover:text-rose-700' : 'text-slate-600 hover:text-slate-900'} transition tabular-nums`;
+          });
+        }
+        if (legendPills) {
+          legendPills.classList.toggle('hidden', window.__eqViewMode === 'stress');
+        }
+
+        // Manage Stress Sub-View Dropdown visibility & state
+        const stressSubWrap = document.getElementById('eqStressSubControls');
+        const stressSubSelect = document.getElementById('eqStressSubSelect');
+        if (stressSubWrap && stressSubSelect) {
+          stressSubWrap.classList.toggle('hidden', window.__eqViewMode !== 'stress');
+          if (!stressSubSelect.dataset.bound) {
+            stressSubSelect.dataset.bound = '1';
+            stressSubSelect.addEventListener('change', (e) => {
+              window.__eqStressSubMode = e.target.value || 'overlay';
+              if (lastAnalytics) renderAllCharts(lastAnalytics);
+            });
+          }
+          stressSubSelect.value = window.__eqStressSubMode || 'overlay';
+        }
+
+        // MODE B: MULTI-DRAWDOWN STRESS VIEW (Overlay Curves | Episode Stems | Recovery Matrix)
+        if (window.__eqViewMode === 'stress') {
+          const palette = ['#E11D48', '#4F46E5', '#D97706', '#0284C7', '#7C3AED', '#059669'];
+          const subMode = window.__eqStressSubMode || 'overlay';
+
+          // SUB-VIEW 2: EPISODE STEMS (Grouped Dumbbell / Lollipop Comparison)
+          if (subMode === 'stems') {
+            if (chartTitleEl) chartTitleEl.textContent = 'Multi-Drawdown Episode Stems (Depth & Recovery Duration)';
+            if (chartSubEl) {
+              chartSubEl.textContent = drawdownEpisodes.length > 0
+                ? `Side-by-side stem comparison of all ${drawdownEpisodes.length} drawdown episode${drawdownEpisodes.length === 1 ? '' : 's'} — each stem shows max underwater depth and trades to recover`
+                : 'Zero underwater drawdowns recorded — your equity curve has never pulled back below a peak.';
+            }
+
+            if (drawdownEpisodes.length === 0) {
+              upsertChart('chartEquityEnvelope', {
+                type: 'bar',
+                data: {
+                  labels: ['No Drawdowns'],
+                  datasets: [{ label: '0.00R', data: [0], backgroundColor: '#059669' }]
+                },
+                options: {
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  plugins: { legend: { display: false } },
+                  scales: { y: { max: 0.25, min: -1.5 } }
+                }
+              });
+              return;
+            }
+
+            const stemLabels = drawdownEpisodes.map(ep => {
+              const dur = ep.endIdx - ep.startIdx;
+              const statusTag = ep.recovered ? `+${dur} Trade${dur === 1 ? '' : 's'}` : `${dur} Trade${dur === 1 ? '' : 's'} (Active)`;
+              return [`DD #${ep.id} (#${ep.troughTradeNum})`, `${ep.troughDate} • ${statusTag}`];
+            });
+            const stemColors = drawdownEpisodes.map((_, idx) => palette[idx % palette.length]);
+            const avgDepth = drawdownEpisodes.reduce((sum, ep) => sum + ep.maxDepthR, 0) / drawdownEpisodes.length;
+
+            upsertChart('chartEquityEnvelope', {
+              type: 'bar',
+              data: {
+                labels: stemLabels,
+                datasets: [
+                  {
+                    type: 'bar',
+                    label: 'Max Underwater Depth',
+                    data: drawdownEpisodes.map(ep => Number(ep.maxDepthR.toFixed(2))),
+                    backgroundColor: stemColors.map(c => hexToRgba(c, 0.25)),
+                    borderColor: stemColors,
+                    borderWidth: 2,
+                    borderRadius: { bottomLeft: 6, bottomRight: 6, topLeft: 0, topRight: 0 },
+                    barThickness: 12,
+                    order: 2
+                  },
+                  {
+                    type: 'scatter',
+                    label: 'Trough Point',
+                    data: drawdownEpisodes.map((ep, idx) => ({ x: idx, y: Number(ep.maxDepthR.toFixed(2)) })),
+                    backgroundColor: stemColors,
+                    borderColor: chartTheme().surface,
+                    borderWidth: 2.5,
+                    pointRadius: 7,
+                    pointHoverRadius: 9,
+                    order: 1
+                  },
+                  {
+                    type: 'line',
+                    label: `Average Max DD (${avgDepth.toFixed(2)}R)`,
+                    data: drawdownEpisodes.map(() => Number(avgDepth.toFixed(2))),
+                    borderColor: isDarkMode() ? '#FBBF24' : '#D97706',
+                    borderWidth: 1.75,
+                    borderDash: [6, 4],
+                    pointRadius: 0,
+                    pointHoverRadius: 0,
+                    fill: false,
+                    order: 0
+                  }
+                ]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                  legend: {
+                    display: true,
+                    position: 'top',
+                    labels: {
+                      usePointStyle: true,
+                      padding: 14,
+                      color: chartTheme().strong,
+                      font: { family: 'Inter', size: 11, weight: '600' },
+                      filter: (item) => item.datasetIndex !== 1
+                    }
+                  },
+                  tooltip: {
+                    backgroundColor: chartTheme().tooltip,
+                    padding: 10,
+                    cornerRadius: 8,
+                    filter: (item) => item.datasetIndex !== 1,
+                    callbacks: {
+                      title: (items) => {
+                        if (!items.length) return '';
+                        const ep = drawdownEpisodes[items[0].dataIndex];
+                        return ep ? `DD #${ep.id} • Peak #${ep.peakTradeNum} (${ep.peakDate}) → Trough #${ep.troughTradeNum} (${ep.troughDate})` : '';
+                      },
+                      label: (ctx) => {
+                        if (ctx.datasetIndex === 2) return ` Average Max DD: ${avgDepth.toFixed(2)}R`;
+                        const ep = drawdownEpisodes[ctx.dataIndex];
+                        if (!ep) return '';
+                        const dur = ep.endIdx - ep.startIdx;
+                        return [
+                          ` Max Underwater Depth: ${ep.maxDepthR.toFixed(2)}R`,
+                          ` Recovery Duration: ${ep.recovered ? `${dur} trade${dur === 1 ? '' : 's'} to full recovery` : `${dur} trade${dur === 1 ? '' : 's'} (still underwater)`}`
+                        ];
+                      }
+                    }
+                  }
+                },
+                scales: {
+                  x: {
+                    grid: { display: false },
+                    ticks: {
+                      color: chartTheme().strong,
+                      font: { family: 'Inter', size: 11, weight: '600' }
+                    }
+                  },
+                  y: {
+                    max: 0.25,
+                    suggestedMin: Math.min(-1.5, deepestDd * 1.25),
+                    grid: { color: chartTheme().grid },
+                    border: { display: false },
+                    ticks: {
+                      color: chartTheme().tick,
+                      font: { family: 'Inter', size: 11 },
+                      callback: (v) => (v > 0 ? '' : `${Number(v).toFixed(2)}R`)
+                    }
+                  }
+                }
+              }
+            });
+            return;
+          }
+
+          // SUB-VIEW 3: RECOVERY MATRIX (Scatter / Bubble Plot: Trades to Recover vs Max Depth)
+          if (subMode === 'matrix') {
+            if (chartTitleEl) chartTitleEl.textContent = 'Drawdown Recovery Matrix (Depth vs. Trades to Recover)';
+            if (chartSubEl) {
+              chartSubEl.textContent = drawdownEpisodes.length > 0
+                ? 'Each bubble maps recovery trades (X-axis) against max underwater depth (Y-axis) — larger bubbles indicate multi-episode clusters'
+                : 'Zero underwater drawdowns recorded — your equity curve has never pulled back below a peak.';
+            }
+
+            if (drawdownEpisodes.length === 0) {
+              upsertChart('chartEquityEnvelope', {
+                type: 'bubble',
+                data: { datasets: [{ label: 'No Drawdowns', data: [], backgroundColor: '#059669' }] },
+                options: { responsive: true, maintainAspectRatio: false }
+              });
+              return;
+            }
+
+            // Group episodes sharing identical (tradesToRecover, maxDepthR) coordinates into clusters
+            const clusterMap = new Map();
+            drawdownEpisodes.forEach((ep, idx) => {
+              const dur = ep.endIdx - ep.startIdx;
+              const depthKey = Number(ep.maxDepthR.toFixed(2));
+              const key = `${dur}|${depthKey}`;
+              if (!clusterMap.has(key)) {
+                clusterMap.set(key, {
+                  dur,
+                  depth: depthKey,
+                  episodes: [],
+                  color: palette[idx % palette.length]
+                });
+              }
+              clusterMap.get(key).episodes.push(ep);
+            });
+
+            const clusters = Array.from(clusterMap.values());
+            const maxDurVal = Math.max(3, ...clusters.map(c => c.dur + 1));
+
+            const matrixDatasets = clusters.map(c => {
+              const count = c.episodes.length;
+              const epLabels = c.episodes.map(e => `DD #${e.id}`).join(', ');
+              return {
+                label: count > 1
+                  ? `${epLabels} (${count}x • ${c.depth.toFixed(2)}R / +${c.dur}t)`
+                  : `${epLabels}: ${c.depth.toFixed(2)}R (+${c.dur} Trade${c.dur === 1 ? '' : 's'})`,
+                data: [{
+                  x: c.dur,
+                  y: c.depth,
+                  r: 8 + (count - 1) * 4.5,
+                  episodes: c.episodes
+                }],
+                backgroundColor: hexToRgba(c.color, 0.35),
+                borderColor: c.color,
+                borderWidth: 2.5,
+                hoverRadius: 11 + (count - 1) * 4.5
+              };
+            });
+
+            upsertChart('chartEquityEnvelope', {
+              type: 'bubble',
+              data: { datasets: matrixDatasets },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                  legend: {
+                    display: true,
+                    position: 'top',
+                    labels: {
+                      usePointStyle: true,
+                      padding: 14,
+                      color: chartTheme().strong,
+                      font: { family: 'Inter', size: 11, weight: '600' }
+                    }
+                  },
+                  tooltip: {
+                    backgroundColor: chartTheme().tooltip,
+                    padding: 10,
+                    cornerRadius: 8,
+                    callbacks: {
+                      title: (items) => {
+                        if (!items.length) return '';
+                        const raw = items[0].raw;
+                        const count = raw.episodes.length;
+                        return count > 1
+                          ? `${count} Drawdown Episodes Clustered (${raw.y.toFixed(2)}R • +${raw.x} Trade${raw.x === 1 ? '' : 's'})`
+                          : `DD #${raw.episodes[0].id} • ${raw.y.toFixed(2)}R Depth`;
+                      },
+                      label: (ctx) => {
+                        const raw = ctx.raw;
+                        return raw.episodes.map(ep =>
+                          ` • DD #${ep.id}: Trough #${ep.troughTradeNum} (${ep.troughDate}) → ${ep.recovered ? `Recovered in +${raw.x} trade${raw.x === 1 ? '' : 's'}` : 'Still Active'}`
+                        );
+                      }
+                    }
+                  }
+                },
+                scales: {
+                  x: {
+                    min: 0,
+                    max: maxDurVal,
+                    grid: { color: chartTheme().grid },
+                    title: {
+                      display: true,
+                      text: 'Trades to Full Recovery',
+                      color: chartTheme().mid,
+                      font: { family: 'Inter', size: 11, weight: '700' }
+                    },
+                    ticks: {
+                      stepSize: 1,
+                      color: chartTheme().strong,
+                      font: { family: 'Inter', size: 11, weight: '600' },
+                      callback: (v) => (v === 0 ? 'Peak (0)' : `+${v} Trade${v === 1 ? '' : 's'}`)
+                    }
+                  },
+                  y: {
+                    max: 0.25,
+                    suggestedMin: Math.min(-1.5, deepestDd * 1.3),
+                    grid: { color: chartTheme().grid },
+                    border: { display: false },
+                    title: {
+                      display: true,
+                      text: 'Max Underwater Depth (R)',
+                      color: chartTheme().mid,
+                      font: { family: 'Inter', size: 11, weight: '700' }
+                    },
+                    ticks: {
+                      color: chartTheme().tick,
+                      font: { family: 'Inter', size: 11 },
+                      callback: (v) => (v > 0 ? '' : `${Number(v).toFixed(2)}R`)
+                    }
+                  }
+                }
+              }
+            });
+            return;
+          }
+
+          // SUB-VIEW 4: RECOVERY TRAJECTORY (Average vs. Worst-Case Underwater Path)
+          if (subMode === 'trajectory') {
+            if (chartTitleEl) chartTitleEl.textContent = 'Drawdown Recovery Trajectory (Average vs. Worst-Case Path)';
+            if (chartSubEl) {
+              chartSubEl.textContent = drawdownEpisodes.length > 0
+                ? `Expected underwater recovery curve across ${drawdownEpisodes.length} episode${drawdownEpisodes.length === 1 ? '' : 's'} — comparing Mean Path against Worst-Case Path`
+                : 'Zero underwater drawdowns recorded — your equity curve has never pulled back below a peak.';
+            }
+
+            if (drawdownEpisodes.length === 0) {
+              upsertChart('chartEquityEnvelope', {
+                type: 'line',
+                data: {
+                  labels: ['Peak (0)', '+1 Trade'],
+                  datasets: [{
+                    label: 'No Underwater Drawdowns (0.00R)',
+                    data: [0, 0],
+                    borderColor: '#059669',
+                    backgroundColor: 'rgba(5, 150, 105, 0.10)',
+                    borderWidth: 2,
+                    borderDash: [4, 4],
+                    pointRadius: 3
+                  }]
+                },
+                options: {
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  scales: {
+                    y: { max: 0.25, min: -1.5 }
+                  }
+                }
+              });
+              return;
+            }
+
+            const maxTrajSteps = Math.max(2, ...drawdownEpisodes.map(ep => ep.points.length));
+            const trajLabels = Array.from({ length: maxTrajSteps }, (_, idx) => idx === 0 ? 'Peak (0)' : `+${idx} Trade${idx === 1 ? '' : 's'}`);
+
+            // Compute Mean Path, Best-Case Envelope (shallowest), and Worst-Case Path (deepest episode)
+            let worstEp = drawdownEpisodes[0];
+            drawdownEpisodes.forEach(ep => {
+              if (ep.maxDepthR < worstEp.maxDepthR || (ep.maxDepthR === worstEp.maxDepthR && ep.points.length > worstEp.points.length)) {
+                worstEp = ep;
+              }
+            });
+
+            const meanPath = [];
+            const bestEnvelope = [];
+            const activeCounts = [];
+
+            for (let step = 0; step < maxTrajSteps; step++) {
+              // Pad completed episodes with 0.00R after recovery so the mean curve visibly climbs back to 0.00R
+              const valuesAtStep = drawdownEpisodes.map(ep => {
+                if (step < ep.points.length) return ep.points[step];
+                return ep.recovered ? 0 : null;
+              }).filter(v => v !== null);
+
+              const stillUnderwaterCount = drawdownEpisodes.filter(ep => step < ep.points.length && ep.points[step] < -1e-6).length;
+              activeCounts.push(stillUnderwaterCount);
+
+              if (valuesAtStep.length > 0) {
+                const avg = valuesAtStep.reduce((s, v) => s + v, 0) / valuesAtStep.length;
+                const shallowest = Math.max(...valuesAtStep);
+                meanPath.push(Number(avg.toFixed(2)));
+                bestEnvelope.push(Number(shallowest.toFixed(2)));
+              } else {
+                meanPath.push(null);
+                bestEnvelope.push(null);
+              }
+            }
+
+            const worstPath = trajLabels.map((_, step) => {
+              if (step < worstEp.points.length) return worstEp.points[step];
+              return worstEp.recovered ? 0 : null;
+            });
+
+            const avgRecoveryTrades = (
+              drawdownEpisodes.reduce((s, ep) => s + (ep.endIdx - ep.startIdx), 0) / drawdownEpisodes.length
+            ).toFixed(1);
+
+            upsertChart('chartEquityEnvelope', {
+              type: 'line',
+              data: {
+                labels: trajLabels,
+                datasets: [
+                  {
+                    label: `Best-Case Envelope (0.00R Ceiling)`,
+                    data: bestEnvelope,
+                    borderColor: 'rgba(16, 185, 129, 0.45)',
+                    borderWidth: 1.5,
+                    borderDash: [3, 3],
+                    tension: 0.25,
+                    fill: false,
+                    pointRadius: 0,
+                    pointHoverRadius: 0,
+                    order: 3
+                  },
+                  {
+                    label: `Average Recovery Path (Mean ~${avgRecoveryTrades}t)`,
+                    data: meanPath,
+                    borderColor: '#4F46E5',
+                    backgroundColor: 'rgba(79, 70, 229, 0.14)',
+                    borderWidth: 3.25,
+                    tension: 0.25,
+                    fill: {
+                      target: 0,
+                      below: 'rgba(79, 70, 229, 0.14)'
+                    },
+                    pointRadius: 5.5,
+                    pointHoverRadius: 8,
+                    pointBackgroundColor: '#4F46E5',
+                    pointBorderColor: chartTheme().surface,
+                    pointBorderWidth: 2,
+                    order: 1
+                  },
+                  {
+                    label: `Worst-Case Episode (DD #${worstEp.id}: ${worstEp.maxDepthR.toFixed(2)}R)`,
+                    data: worstPath,
+                    borderColor: '#E11D48',
+                    backgroundColor: 'rgba(225, 29, 72, 0.10)',
+                    borderWidth: 2.5,
+                    borderDash: [6, 4],
+                    tension: 0.25,
+                    fill: {
+                      target: 1,
+                      below: 'rgba(225, 29, 72, 0.10)'
+                    },
+                    pointRadius: 5,
+                    pointHoverRadius: 7.5,
+                    pointBackgroundColor: '#E11D48',
+                    pointBorderColor: chartTheme().surface,
+                    pointBorderWidth: 2,
+                    order: 2
+                  }
+                ]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                  legend: {
+                    display: true,
+                    position: 'top',
+                    labels: {
+                      usePointStyle: true,
+                      padding: 14,
+                      color: chartTheme().strong,
+                      font: { family: 'Inter', size: 11, weight: '600' },
+                      filter: (item) => item.datasetIndex !== 0
+                    }
+                  },
+                  tooltip: {
+                    backgroundColor: chartTheme().tooltip,
+                    padding: 10,
+                    cornerRadius: 8,
+                    filter: (item) => item.datasetIndex !== 0,
+                    callbacks: {
+                      title: (items) => {
+                        if (!items.length) return '';
+                        const stepIdx = items[0].dataIndex;
+                        const active = activeCounts[stepIdx] || 0;
+                        return stepIdx === 0
+                          ? `Peak (0) • ${drawdownEpisodes.length} Total Drawdown Episodes`
+                          : `${trajLabels[stepIdx]} • ${active} of ${drawdownEpisodes.length} still underwater`;
+                      },
+                      label: (ctx) => {
+                        const v = ctx.parsed.y;
+                        if (v === null || v === undefined) return null;
+                        if (ctx.datasetIndex === 1) {
+                          return ` Average Path: ${v === 0 ? '0.00R (Recovered)' : `${v.toFixed(2)}R`}`;
+                        }
+                        return ` Worst-Case (DD #${worstEp.id}): ${v === 0 ? '0.00R (Recovered)' : `${v.toFixed(2)}R`}`;
+                      }
+                    }
+                  }
+                },
+                scales: {
+                  x: {
+                    grid: { display: false },
+                    title: {
+                      display: true,
+                      text: 'Trades Elapsed Since Peak',
+                      color: chartTheme().mid,
+                      font: { family: 'Inter', size: 11, weight: '700' }
+                    },
+                    ticks: {
+                      color: chartTheme().strong,
+                      font: { family: 'Inter', size: 11, weight: '600' }
+                    }
+                  },
+                  y: {
+                    max: 0.25,
+                    suggestedMin: Math.min(-1.5, deepestDd * 1.25),
+                    grid: { color: chartTheme().grid },
+                    border: { display: false },
+                    title: {
+                      display: true,
+                      text: 'Underwater Depth (R)',
+                      color: chartTheme().mid,
+                      font: { family: 'Inter', size: 11, weight: '700' }
+                    },
+                    ticks: {
+                      color: chartTheme().tick,
+                      font: { family: 'Inter', size: 11 },
+                      callback: (v) => (v > 0 ? '' : `${Number(v).toFixed(2)}R`)
+                    }
+                  }
+                }
+              }
+            });
+            return;
+          }
+
+          // SUB-VIEW 1: OVERLAY CURVES (Default normalized underwater paths)
+          if (chartTitleEl) chartTitleEl.textContent = 'Multi-Drawdown Stress View (Underwater Depth & Recovery)';
+          if (chartSubEl) {
+            chartSubEl.textContent = drawdownEpisodes.length > 0
+              ? `Comparing ${drawdownEpisodes.length} underwater drawdown episode${drawdownEpisodes.length === 1 ? '' : 's'} side by side from peak (0.00R) to full recovery`
+              : 'Zero underwater drawdowns recorded — your equity curve has never pulled back below a peak.';
+          }
+
+          const maxDuration = Math.max(2, ...drawdownEpisodes.map(ep => ep.points.length));
+          const stressLabels = Array.from({ length: maxDuration }, (_, idx) => idx === 0 ? 'Peak (0)' : `+${idx} Trade${idx === 1 ? '' : 's'}`);
+
+          const stressDatasets = drawdownEpisodes.length > 0
+            ? drawdownEpisodes.map((ep, idx) => {
+                const color = palette[idx % palette.length];
+                const padded = stressLabels.map((_, step) => (step < ep.points.length ? ep.points[step] : null));
+                return {
+                  label: `DD #${ep.id}: ${ep.maxDepthR.toFixed(2)}R (#${ep.troughTradeNum} • ${ep.troughDate}${ep.recovered ? '' : ' • Active'})`,
+                  data: padded,
+                  borderColor: color,
+                  backgroundColor: hexToRgba(color, 0.14),
+                  borderWidth: 2.75,
+                  tension: 0.2,
+                  fill: 'origin',
+                  spanGaps: false,
+                  pointRadius: 5,
+                  pointHoverRadius: 7,
+                  pointBackgroundColor: color,
+                  pointBorderColor: chartTheme().surface,
+                  pointBorderWidth: 2
+                };
+              })
+            : [{
+                label: 'No Underwater Drawdowns (0.00R)',
+                data: stressLabels.map(() => 0),
+                borderColor: '#059669',
+                backgroundColor: 'rgba(5, 150, 105, 0.10)',
+                borderWidth: 2,
+                borderDash: [4, 4],
+                pointRadius: 3
+              }];
+
+          upsertChart('chartEquityEnvelope', {
+            type: 'line',
+            data: {
+              labels: stressLabels,
+              datasets: stressDatasets
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              interaction: { mode: 'index', intersect: false },
+              plugins: {
+                legend: {
+                  display: true,
+                  position: 'top',
+                  labels: {
+                    usePointStyle: true,
+                    padding: 14,
+                    color: chartTheme().strong,
+                    font: { family: 'Inter', size: 11, weight: '600' }
+                  }
+                },
+                tooltip: {
+                  backgroundColor: chartTheme().tooltip,
+                  padding: 10,
+                  cornerRadius: 8,
+                  callbacks: {
+                    label: (ctx) => {
+                      const v = ctx.parsed.y;
+                      if (v === null || v === undefined) return null;
+                      return ` ${ctx.dataset.label.split(':')[0]}: ${v === 0 ? '0.00R (At Peak)' : `${v.toFixed(2)}R`}`;
+                    }
+                  }
+                }
+              },
+              scales: {
+                x: {
+                  grid: { display: false },
+                  ticks: {
+                    color: chartTheme().mid,
+                    font: { family: 'Inter', size: 11, weight: '600' }
+                  }
+                },
+                y: {
+                  max: 0.25,
+                  suggestedMin: Math.min(-1.5, deepestDd * 1.25),
+                  grid: { color: chartTheme().grid },
+                  border: { display: false },
+                  ticks: {
+                    color: chartTheme().tick,
+                    font: { family: 'Inter', size: 11 },
+                    callback: (v) => (v > 0 ? '' : `${Number(v).toFixed(2)}R`)
+                  }
+                }
+              }
+            }
+          });
+          return;
+        }
+
+        // MODE A: YOUR CURVE (Unified High-Watermark Equity & Drawdown Envelope)
+        if (chartTitleEl) chartTitleEl.textContent = 'Equity Curve & High-Watermark Drawdown Envelope';
+        if (chartSubEl) chartSubEl.textContent = 'Unified R-axis: Dashed ceiling tracks Peak Equity; crimson shading highlights underwater drawdown zones';
+
+        let viewSeries = enrichedEq;
+        if (window.__eqRangeMode === '100' && enrichedEq.length > 100) {
+          viewSeries = enrichedEq.slice(-100);
+        } else if (window.__eqRangeMode === '50' && enrichedEq.length > 50) {
+          viewSeries = enrichedEq.slice(-50);
+        } else if (window.__eqRangeMode === 'maxdd' && activeLossIdx >= 0) {
+          const start = Math.max(0, activeLossIdx - 12);
+          const end = Math.min(enrichedEq.length, activeLossIdx + 15);
+          viewSeries = enrichedEq.slice(start, end);
+        }
+
+        const eqLabels = viewSeries.map(pt => `#${pt.tradeNum} (${pt.shortDate})`);
+        const eqData = viewSeries.map(pt => Number(pt.cumR.toFixed(2)));
+        const peakData = viewSeries.map(pt => Number(pt.peakR.toFixed(2)));
+        const denseSeries = eqLabels.length > 45;
+
+        const activeLossTradeNum = (window.__eqRangeMode === 'maxdd' && activeLossIdx >= 0) ? enrichedEq[activeLossIdx].tradeNum : -1;
+        const isHighlightedLoss = (pt) => (pt.tradeNum === activeLossTradeNum) || (window.__eqMaxDdPinned && deepestDd < -1e-6 && Math.abs(pt.drawdownR - deepestDd) < 1e-4);
+        const lastViewIdx = viewSeries.length - 1;
+        const lastPtIsDrawdown = lastViewIdx >= 0 && viewSeries[lastViewIdx].drawdownR < 0;
+
+        upsertChart('chartEquityEnvelope', {
           type: 'line',
+          _eqLastIsDrawdown: lastPtIsDrawdown,
           data: {
             labels: eqLabels,
-            datasets: [{
-              label: 'Cumulative R',
-              data: eqData,
-              borderColor: '#4F46E5',
-              backgroundColor: 'rgba(79, 70, 229, 0.12)',
-              borderWidth: 3,
-              tension: 0.35,
-              fill: true,
-              pointRadius: 5,
-              pointHoverRadius: 7,
-              pointBackgroundColor: '#4F46E5',
-              pointBorderColor: chartTheme().surface,
-              pointBorderWidth: 2
-            }]
+            datasets: [
+              {
+                label: 'High-Watermark (Peak R)',
+                data: peakData,
+                borderColor: isDarkMode() ? 'rgba(148, 163, 184, 0.7)' : 'rgba(100, 116, 139, 0.75)',
+                borderWidth: 1.75,
+                borderDash: [5, 4],
+                stepped: 'before',
+                fill: false,
+                pointRadius: 0,
+                pointHoverRadius: 0,
+                order: 2
+              },
+              {
+                label: 'Cumulative R',
+                data: eqData,
+                borderColor: '#4F46E5',
+                backgroundColor: 'rgba(79, 70, 229, 0.10)',
+                borderWidth: 2.75,
+                tension: 0.25,
+                fill: {
+                  target: 0,
+                  above: 'rgba(79, 70, 229, 0.06)',
+                  below: window.__eqMaxDdPinned ? 'rgba(225, 29, 72, 0.42)' : 'rgba(225, 29, 72, 0.26)'
+                },
+                pointRadius: viewSeries.map((pt, idx) => idx === lastViewIdx ? 6 : (isHighlightedLoss(pt) ? 8.5 : (pt.drawdownR < 0 ? (denseSeries ? 3.5 : 6) : (denseSeries ? 1.5 : 4.5)))),
+                pointHoverRadius: 9,
+                pointBackgroundColor: viewSeries.map((pt, idx) => idx === lastViewIdx ? (pt.drawdownR < 0 ? '#E11D48' : '#10B981') : (pt.drawdownR < 0 ? '#E11D48' : '#4F46E5')),
+                pointBorderColor: viewSeries.map((pt, idx) => (idx !== lastViewIdx && isHighlightedLoss(pt)) ? '#FACC15' : chartTheme().surface),
+                pointBorderWidth: viewSeries.map((pt, idx) => idx === lastViewIdx ? 2 : (isHighlightedLoss(pt) ? 3 : (denseSeries ? 1 : 2))),
+                order: 1
+              }
+            ]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
             plugins: {
               legend: { display: false },
               tooltip: {
@@ -2690,14 +3843,37 @@
                 padding: 10,
                 cornerRadius: 8,
                 callbacks: {
-                  label: (ctx) => ` Cumulative: ${ctx.parsed.y >= 0 ? '+' : ''}${ctx.parsed.y.toFixed(2)}R`
+                  title: (items) => {
+                    if (!items.length) return '';
+                    const pt = viewSeries[items[0].dataIndex];
+                    return pt ? `#${pt.tradeNum} (${pt.shortDate}) • ${pt.pair} (${pt.outcome})` : items[0].label;
+                  },
+                  label: (ctx) => {
+                    const pt = viewSeries[ctx.dataIndex];
+                    if (!pt) return '';
+                    if (ctx.datasetIndex === 0) return ` High-Watermark: +${pt.peakR.toFixed(2)}R`;
+                    return ` Cumulative Equity: ${pt.cumR >= 0 ? '+' : ''}${pt.cumR.toFixed(2)}R`;
+                  },
+                  afterBody: (items) => {
+                    if (!items.length) return [];
+                    const pt = viewSeries[items[0].dataIndex];
+                    if (!pt) return [];
+                    return pt.drawdownR < 0
+                      ? [` Underwater Drawdown: ${pt.drawdownR.toFixed(2)}R`]
+                      : [' Status: At All-Time High (0.00R DD)'];
+                  }
                 }
               }
             },
             scales: {
               x: {
                 grid: { display: false },
-                ticks: { color: chartTheme().mid, font: { family: 'Inter', size: 11, weight: '600' } }
+                ticks: {
+                  color: chartTheme().mid,
+                  font: { family: 'Inter', size: 11, weight: '600' },
+                  maxRotation: 45,
+                  minRotation: 0
+                }
               },
               y: {
                 grid: { color: chartTheme().grid },
@@ -2711,67 +3887,217 @@
             }
           }
         });
-
-        // 14. Drawdown Curve — Peak-to-Trough R (Smooth Area Line)
-        const ddData = analytics.equitySeries.map(pt => Number(pt.drawdownR.toFixed(2)));
-        upsertChart('chartDrawdownCurve', {
-          type: 'line',
-          data: {
-            labels: eqLabels,
-            datasets: [{
-              label: 'Drawdown (R)',
-              data: ddData,
-              borderColor: '#E11D48',
-              backgroundColor: 'rgba(225, 29, 72, 0.14)',
-              borderWidth: 3,
-              tension: 0.35,
-              fill: true,
-              pointRadius: 5,
-              pointHoverRadius: 7,
-              pointBackgroundColor: '#E11D48',
-              pointBorderColor: chartTheme().surface,
-              pointBorderWidth: 2
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-              legend: { display: false },
-              tooltip: {
-                backgroundColor: chartTheme().tooltip,
-                padding: 10,
-                cornerRadius: 8,
-                callbacks: {
-                  label: (ctx) => ` Drawdown: ${ctx.parsed.y.toFixed(2)}R`
-                }
-              }
-            },
-            scales: {
-              x: {
-                grid: { display: false },
-                ticks: { color: chartTheme().mid, font: { family: 'Inter', size: 11, weight: '600' } }
-              },
-              y: {
-                suggestedMax: 1,
-                grid: { color: chartTheme().grid },
-                border: { display: false },
-                ticks: {
-                  stepSize: 1,
-                  precision: 0,
-                  color: chartTheme().tick,
-                  font: { family: 'Inter', size: 11 },
-                  callback: (v) => Number.isInteger(v) ? `${v}R` : ''
-                }
-              }
-            }
-          }
-        });
       }
 
       // ---------------------------------------------------------------------
       // DOM RENDERING FOR ALL 4 TABS
       // ---------------------------------------------------------------------
+
+      // ---------------------------------------------------------------------
+      // CALENDAR HEATMAP ENGINE (MONTHLY GRID OF DAILY NET P&L & TRADE COUNT)
+      // ---------------------------------------------------------------------
+      let calActiveYear = null;
+      let calActiveMonth = null; // 0-indexed (0 = Jan .. 11 = Dec)
+      let calSelectedDate = null;
+
+      function getLatestTradeYearMonth(enrichedTrades) {
+        const dated = enrichedTrades
+          .filter(t => t.date && /^\d{4}-\d{2}-\d{2}$/.test(t.date))
+          .sort((a, b) => a.date.localeCompare(b.date));
+        if (dated.length > 0) {
+          const [y, m] = dated[dated.length - 1].date.split('-').map(Number);
+          return { year: y, month: m - 1 };
+        }
+        const now = new Date();
+        return { year: now.getFullYear(), month: now.getMonth() };
+      }
+
+      function renderCalendarHeatmap(analytics) {
+        const gridEl = document.getElementById('calHeatmapGrid');
+        const titleEl = document.getElementById('calMonthTitle');
+        if (!gridEl || !titleEl) return;
+
+        const enriched = analytics ? analytics.enriched : appState.trades.map(computeTradeMetrics);
+        if (calActiveYear === null || calActiveMonth === null) {
+          const latest = getLatestTradeYearMonth(enriched);
+          calActiveYear = latest.year;
+          calActiveMonth = latest.month;
+        }
+
+        const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        titleEl.textContent = `${monthNames[calActiveMonth]} ${calActiveYear}`;
+
+        const prefix = `${calActiveYear}-${String(calActiveMonth + 1).padStart(2, '0')}`;
+        const monthTrades = enriched.filter(t => t.date && t.date.startsWith(prefix));
+
+        // Aggregate by ISO date
+        const dayMap = {};
+        monthTrades.forEach(t => {
+          if (!dayMap[t.date]) {
+            dayMap[t.date] = { date: t.date, trades: [], netR: 0, closedCount: 0, openCount: 0 };
+          }
+          dayMap[t.date].trades.push(t);
+          if (t.realizedR !== null && t.realizedR !== undefined) {
+            dayMap[t.date].netR += t.realizedR;
+            dayMap[t.date].closedCount += 1;
+          } else {
+            dayMap[t.date].openCount += 1;
+          }
+        });
+
+        // Monthly summary KPIs
+        const daySummaries = Object.values(dayMap);
+        const monthNetR = daySummaries.reduce((sum, d) => sum + d.netR, 0);
+        const greenDays = daySummaries.filter(d => d.closedCount > 0 && d.netR > 0).length;
+        const redDays = daySummaries.filter(d => d.closedCount > 0 && d.netR < 0).length;
+
+        const netREl = document.getElementById('calMonthNetR');
+        if (netREl) {
+          netREl.textContent = formatSignedR(monthNetR);
+          netREl.className = monthNetR > 0 ? 'font-extrabold text-emerald-600' : monthNetR < 0 ? 'font-extrabold text-rose-600' : 'font-extrabold text-slate-700';
+        }
+        const tradesCountEl = document.getElementById('calMonthTrades');
+        if (tradesCountEl) tradesCountEl.textContent = String(monthTrades.length);
+        const wlDaysEl = document.getElementById('calMonthWinLossDays');
+        if (wlDaysEl) wlDaysEl.textContent = `${greenDays}W / ${redDays}L`;
+
+        // Determine max absolute daily R in this month for proportional color intensity
+        const maxAbsR = Math.max(1, ...daySummaries.map(d => Math.abs(d.netR)));
+
+        // Monday-first leading padding cells
+        const firstDayOfMonth = new Date(calActiveYear, calActiveMonth, 1);
+        const startOffset = (firstDayOfMonth.getDay() + 6) % 7; // Mon=0 .. Sun=6
+        const daysInMonth = new Date(calActiveYear, calActiveMonth + 1, 0).getDate();
+        const todayIso = localISODate(new Date());
+
+        const cellsHtml = [];
+        for (let i = 0; i < startOffset; i++) {
+          cellsHtml.push('<div class="cal-cell bg-slate-50/40 border-transparent pointer-events-none opacity-40"></div>');
+        }
+
+        for (let day = 1; day <= daysInMonth; day++) {
+          const iso = `${prefix}-${String(day).padStart(2, '0')}`;
+          const info = dayMap[iso];
+          const isToday = iso === todayIso;
+          const isSelected = iso === calSelectedDate;
+
+          if (!info) {
+            cellsHtml.push(`
+              <div class="cal-cell bg-slate-50/70 border-slate-200/80 ${isToday ? 'ring-1 ring-indigo-400' : ''}">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-semibold ${isToday ? 'text-indigo-600 font-extrabold' : 'text-slate-400'}">${day}</span>
+                </div>
+                <div class="text-[10px] text-slate-300 select-none">—</div>
+              </div>
+            `);
+            continue;
+          }
+
+          const totalCount = info.trades.length;
+          const ratio = Math.min(1, Math.abs(info.netR) / maxAbsR);
+
+          let cellBg = 'bg-slate-100 border-slate-300';
+          let pnlTextCls = 'text-slate-700';
+          let badgeCls = 'bg-slate-200/80 text-slate-700';
+
+          if (info.closedCount === 0 && info.openCount > 0) {
+            cellBg = 'bg-amber-50 border-amber-200';
+            pnlTextCls = 'text-amber-700';
+            badgeCls = 'bg-amber-100 text-amber-800';
+          } else if (info.netR > 0) {
+            if (ratio >= 0.66) {
+              cellBg = 'bg-emerald-200/90 border-emerald-300';
+            } else if (ratio >= 0.3) {
+              cellBg = 'bg-emerald-100 border-emerald-300';
+            } else {
+              cellBg = 'bg-emerald-50 border-emerald-200';
+            }
+            pnlTextCls = 'text-emerald-700';
+            badgeCls = 'bg-emerald-200/70 text-emerald-800';
+          } else if (info.netR < 0) {
+            if (ratio >= 0.5) {
+              cellBg = 'bg-rose-200/90 border-rose-300';
+            } else {
+              cellBg = 'bg-rose-100 border-rose-200';
+            }
+            pnlTextCls = 'text-rose-700';
+            badgeCls = 'bg-rose-200/70 text-rose-800';
+          }
+
+          const pnlLabel = info.closedCount > 0 ? formatSignedR(info.netR) : 'Open';
+          const countLabel = `${totalCount} ${totalCount === 1 ? 'trade' : 'trades'}`;
+
+          cellsHtml.push(`
+            <button type="button" data-cal-date="${iso}" class="cal-cell cal-cell-active text-left ${cellBg} ${isSelected ? 'cal-cell-selected' : ''} ${isToday ? 'ring-1 ring-indigo-500' : ''}">
+              <div class="flex items-center justify-between gap-1 w-full">
+                <span class="text-[11px] font-extrabold ${isToday ? 'text-indigo-600' : 'text-slate-700'}">${day}</span>
+                <span class="px-1.5 py-0.2 rounded text-[9.5px] font-bold ${badgeCls} leading-tight">${countLabel}</span>
+              </div>
+              <div class="text-xs sm:text-[13px] font-extrabold ${pnlTextCls} tracking-tight leading-none mt-1 truncate">${pnlLabel}</div>
+            </button>
+          `);
+        }
+
+        gridEl.innerHTML = cellsHtml.join('');
+
+        // Bind cell clicks for day drill-down
+        gridEl.querySelectorAll('button[data-cal-date]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const clickedIso = btn.getAttribute('data-cal-date');
+            calSelectedDate = (calSelectedDate === clickedIso) ? null : clickedIso;
+            renderCalendarHeatmap(lastAnalytics);
+          });
+        });
+
+        // Render drill-down panel if a day in the current month is selected
+        const drillWrap = document.getElementById('calDayDrilldown');
+        const drillDateEl = document.getElementById('calDrilldownDate');
+        const drillSumEl = document.getElementById('calDrilldownSummary');
+        const drillListEl = document.getElementById('calDrilldownList');
+
+        if (calSelectedDate && dayMap[calSelectedDate] && drillWrap) {
+          const dayInfo = dayMap[calSelectedDate];
+          drillWrap.classList.remove('hidden');
+          drillDateEl.textContent = `${calSelectedDate} (${dayInfo.trades[0].dayOfWeek})`;
+          const netStr = dayInfo.closedCount > 0 ? formatSignedR(dayInfo.netR) : 'Open only';
+          drillSumEl.textContent = `${dayInfo.trades.length} ${dayInfo.trades.length === 1 ? 'trade' : 'trades'} • ${netStr}`;
+          drillSumEl.className = `px-2.5 py-0.5 rounded-full text-[11px] font-bold tabular-nums ${
+            dayInfo.netR > 0 ? 'bg-emerald-100 text-emerald-700' : dayInfo.netR < 0 ? 'bg-rose-100 text-rose-700' : 'bg-slate-200 text-slate-700'
+          }`;
+
+          drillListEl.innerHTML = dayInfo.trades.map(t => {
+            const posCls = t.position === 'Buy' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800';
+            const rCls = t.realizedR === null ? 'text-amber-600' : t.realizedR > 0 ? 'text-emerald-600' : t.realizedR < 0 ? 'text-rose-600' : 'text-slate-600';
+            const timeTxt = (String(t.time).toUpperCase() === 'TBD' || String(t.time).toUpperCase() === 'TO BE DETERMINED') ? 'TBD' : formatTime12h(t.time);
+            return `
+              <div data-cal-trade-id="${t.id}" class="cursor-pointer p-2.5 rounded-lg bg-slate-50 hover:bg-indigo-50/60 border border-slate-200 hover:border-indigo-300 flex items-center justify-between gap-2 transition" title="Click to inspect trade details & notes">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-extrabold text-slate-900">${esc(t.pair)}</span>
+                    <span class="px-1.5 py-0.2 rounded text-[10px] font-bold ${posCls}">${esc(t.position)}</span>
+                    <span class="text-[10.5px] text-slate-500">${esc(t.timeframe)}</span>
+                  </div>
+                  <div class="text-[10.5px] text-slate-500 mt-0.5 truncate">${esc(timeTxt)} • ${esc(t.tpTarget)} • SL ${esc(t.sl)}</div>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-xs font-extrabold ${rCls}">${t.realizedR !== null ? formatSignedR(t.realizedR) : 'Open'}</div>
+                  <div class="text-[10px] font-semibold text-slate-400">${esc(t.outcome)}</div>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          drillListEl.querySelectorAll('[data-cal-trade-id]').forEach(card => {
+            card.addEventListener('click', () => {
+              const id = card.getAttribute('data-cal-trade-id');
+              openTradeInfoModal(id);
+            });
+          });
+        } else if (drillWrap) {
+          drillWrap.classList.add('hidden');
+        }
+      }
+
       function renderDashboard() {
         const a = calculateAnalytics();
 
@@ -2878,6 +4204,7 @@
           `;
         }).join('');
 
+        renderCalendarHeatmap(a);
         renderAllCharts(a);
       }
 
@@ -4034,6 +5361,7 @@
             }
 
             appState.trades = importedTrades;
+            calActiveYear = null; calActiveMonth = null; calSelectedDate = null;
             saveState();
             refreshAllViews();
             showToast(`Imported ${importedTrades.length} trades from "${file.name}"`);
@@ -4210,6 +5538,7 @@
               + (dropped ? ` (${dropped} malformed row${dropped === 1 ? '' : 's'} will be skipped.)` : '');
             showConfirm('Restore from Backup', msg, () => {
               appState = state;
+              calActiveYear = null; calActiveMonth = null; calSelectedDate = null;
               saveState();
               resetTradeForm();
               refreshAllViews();
@@ -4863,6 +6192,31 @@
           showToast(`Saved trade notes for ${activeInfoTrade.pair}`);
         });
 
+        // Calendar Heatmap Month Navigation & Drill-Down Controls
+        document.getElementById('calPrevMonthBtn').addEventListener('click', () => {
+          if (calActiveMonth === 0) { calActiveMonth = 11; calActiveYear -= 1; }
+          else { calActiveMonth -= 1; }
+          calSelectedDate = null;
+          renderCalendarHeatmap(lastAnalytics);
+        });
+        document.getElementById('calNextMonthBtn').addEventListener('click', () => {
+          if (calActiveMonth === 11) { calActiveMonth = 0; calActiveYear += 1; }
+          else { calActiveMonth += 1; }
+          calSelectedDate = null;
+          renderCalendarHeatmap(lastAnalytics);
+        });
+        document.getElementById('calLatestMonthBtn').addEventListener('click', () => {
+          const latest = getLatestTradeYearMonth(appState.trades.map(computeTradeMetrics));
+          calActiveYear = latest.year;
+          calActiveMonth = latest.month;
+          calSelectedDate = null;
+          renderCalendarHeatmap(lastAnalytics);
+        });
+        document.getElementById('calCloseDrilldownBtn').addEventListener('click', () => {
+          calSelectedDate = null;
+          renderCalendarHeatmap(lastAnalytics);
+        });
+
         // Equity Ledger Accordion Toggle
         document.getElementById('toggleEquityLedgerBtn').addEventListener('click', () => {
           const wrap = document.getElementById('equityLedgerWrapper');
@@ -4993,6 +6347,7 @@
         document.getElementById('resetSampleBtn').addEventListener('click', () => {
           showConfirm('Reset to CRT Sample Data', 'Restore the 6 pre-loaded CRT sample trades and default currency pairs? Your current edits will be overwritten.', () => {
             appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+            calActiveYear = null; calActiveMonth = null; calSelectedDate = null;
             saveState();
             resetTradeForm();
             refreshAllViews();
