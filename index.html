@@ -369,7 +369,7 @@
     /* Tooltips only while collapsed */
     @media (hover: hover) {
       .side-nav:not(.is-open) .side-item[data-tip]:hover::after {
-        content: attr(data-tip); position: fixed; left: calc(var(--rail-w) + 6px);
+        content: attr(data-tip); position: fixed; left: calc(var(--rail-w) + 6px); z-index: 60;
         padding: 5px 9px; border-radius: 6px; background: #1E293B; border: 1px solid #334155;
         color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: none;
         box-shadow: 0 6px 18px rgba(2,6,23,.4); transform: translateY(0);
@@ -379,15 +379,21 @@
     .side-backdrop.is-open { opacity: 1; pointer-events: auto; }
 
     /* ===== Glassmorphism skin for the sidebar (frosted, translucent, soft sheen) ===== */
+    /* The glass layer lives on ::before. Putting backdrop-filter on .side-nav itself would trap the fixed-position
+       hover tooltips inside the narrow rail and clip them. */
     .side-nav {
+      background: transparent;
+      border-right: 1px solid rgba(255,255,255,.12);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.10), inset -1px 0 0 rgba(255,255,255,.04);
+    }
+    .side-nav::before {
+      content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
       background:
         radial-gradient(120% 55% at 0% 0%, rgba(129,140,248,.30), transparent 62%),
         radial-gradient(110% 50% at 100% 100%, rgba(56,189,248,.18), transparent 62%),
         linear-gradient(180deg, rgba(30,41,75,.55), rgba(15,23,42,.50));
       -webkit-backdrop-filter: blur(12px) saturate(165%);
       backdrop-filter: blur(12px) saturate(165%);
-      border-right: 1px solid rgba(255,255,255,.12);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,.10), inset -1px 0 0 rgba(255,255,255,.04);
     }
     .side-nav.is-open { box-shadow: 10px 0 40px rgba(2,6,23,.45), inset 0 1px 0 rgba(255,255,255,.10), inset -1px 0 0 rgba(255,255,255,.04); }
     .side-list { border-top-color: rgba(255,255,255,.12); }
@@ -409,20 +415,22 @@
     .side-backdrop { -webkit-backdrop-filter: blur(1.5px); backdrop-filter: blur(1.5px); }
     /* Fallbacks: no blur support, or the user asked the OS for less transparency */
     @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-      .side-nav { background: #0F172A; }
+      .side-nav::before { background: #0F172A; }
     }
     @media (prefers-reduced-transparency: reduce) {
-      .side-nav { background: #0F172A; -webkit-backdrop-filter: none; backdrop-filter: none; }
+      .side-nav::before { background: #0F172A; -webkit-backdrop-filter: none; backdrop-filter: none; }
     }
 
     /* ----- Light mode: frosted white glass (dark mode keeps the smoked-glass look above) ----- */
-    html:not(.dark) .side-nav {
+    html:not(.dark) .side-nav::before {
       background:
         radial-gradient(120% 55% at 0% 0%, rgba(129,140,248,.20), transparent 62%),
         radial-gradient(110% 50% at 100% 100%, rgba(56,189,248,.14), transparent 62%),
         linear-gradient(180deg, rgba(255,255,255,.78), rgba(241,245,249,.62));
       -webkit-backdrop-filter: blur(12px) saturate(180%);
       backdrop-filter: blur(12px) saturate(180%);
+    }
+    html:not(.dark) .side-nav {
       border-right: 1px solid rgba(255,255,255,.75);
       box-shadow: 1px 0 0 rgba(15,23,42,.08), inset 0 1px 0 rgba(255,255,255,.90), 0 0 24px rgba(15,23,42,.06);
       color: #334155;
@@ -454,10 +462,10 @@
       }
     }
     @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-      html:not(.dark) .side-nav { background: #F8FAFC; }
+      html:not(.dark) .side-nav::before { background: #F8FAFC; }
     }
     @media (prefers-reduced-transparency: reduce) {
-      html:not(.dark) .side-nav { background: #F8FAFC; -webkit-backdrop-filter: none; backdrop-filter: none; }
+      html:not(.dark) .side-nav::before { background: #F8FAFC; -webkit-backdrop-filter: none; backdrop-filter: none; }
     }
 
     /* ===== Glassmorphism top header (sticky on wide screens so content scrolls under the glass) ===== */
