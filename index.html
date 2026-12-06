@@ -312,7 +312,8 @@
     }
 
     /* Journal Pagination Controls */
-    html.dark #journalPaginationBar button:disabled {
+    html.dark #journalPaginationBar button:disabled,
+    html.dark #eqLedgerPaginationBar button:disabled {
       opacity: 0.4;
       cursor: not-allowed;
     }
@@ -1119,10 +1120,10 @@
               <!-- Stress Sub-View Dropdown: Overlay Curves | Episode Stems | Recovery Matrix | Recovery Trajectory -->
               <div id="eqStressSubControls" class="hidden inline-flex items-center">
                 <select id="eqStressSubSelect" aria-label="Multi-drawdown visualization style" class="rounded-lg bg-slate-100 hover:bg-slate-200/70 border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-indigo-600 focus:border-indigo-600 focus:outline-none cursor-pointer transition">
+                  <option value="trajectory">Recovery Trajectory</option>
                   <option value="overlay">Overlay Curves</option>
                   <option value="stems">Episode Stems</option>
                   <option value="matrix">Recovery Matrix</option>
-                  <option value="trajectory">Recovery Trajectory</option>
                 </select>
               </div>
 
@@ -1171,6 +1172,19 @@
           <div class="chart-box h-[300px] sm:h-[330px]">
             <canvas id="chartEquityEnvelope"></canvas>
           </div>
+
+          <!-- Pan / Zoom overview strip (drag the window to move, drag its edges to resize) -->
+          <div id="eqPanZoomExtras">
+            <canvas id="eqMiniMap" aria-label="Equity overview: drag the highlighted window to pan" class="block w-full h-[46px] mt-2 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer touch-none"></canvas>
+            <div class="flex flex-wrap items-center justify-between gap-2 mt-1.5">
+              <p class="text-[10.5px] text-slate-400">Drag to pan &bull; Ctrl/&#8984; + scroll or +/&minus; to zoom &bull; Double-click to reset</p>
+              <div class="inline-flex items-center gap-1">
+                <button type="button" id="eqZoomOutBtn" class="w-6 h-6 rounded-md bg-slate-100 hover:bg-slate-200 border border-slate-300 text-xs font-bold text-slate-700 transition" aria-label="Zoom out" title="Zoom out">&minus;</button>
+                <button type="button" id="eqZoomInBtn" class="w-6 h-6 rounded-md bg-slate-100 hover:bg-slate-200 border border-slate-300 text-xs font-bold text-slate-700 transition" aria-label="Zoom in" title="Zoom in">+</button>
+                <button type="button" id="eqZoomResetBtn" class="px-2 h-6 rounded-md bg-slate-100 hover:bg-slate-200 border border-slate-300 text-[11px] font-semibold text-slate-700 transition" title="Back to the selected range">Reset view</button>
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- Collapsible Equity Ledger Table -->
@@ -1197,6 +1211,38 @@
               </thead>
               <tbody id="equityLedgerBody" class="divide-y divide-slate-200 tabular-nums"></tbody>
             </table>
+
+            <!-- Toggleable Pagination Footer Bar (same controls as the Trade Journal) -->
+            <div id="eqLedgerPaginationBar" class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs tabular-nums">
+              <div class="flex flex-wrap items-center gap-3">
+                <button id="eqLedgerPaginationToggle" type="button" role="switch" aria-checked="true" class="inline-flex items-center gap-2 font-bold text-slate-700 hover:text-indigo-600 transition select-none" title="Toggle pagination on or off">
+                  <span id="eqLedgerPaginationTrack" class="relative inline-flex h-4 w-7 shrink-0 items-center rounded-full bg-indigo-600 transition-colors duration-200">
+                    <span id="eqLedgerPaginationThumb" class="inline-block h-3 w-3 translate-x-3.5 rounded-full bg-white shadow-xs transition-transform duration-200"></span>
+                  </span>
+                  <span>Pagination</span>
+                </button>
+
+                <div id="eqLedgerPageSizeWrap" class="inline-flex items-center gap-1.5">
+                  <label for="eqLedgerPageSize" class="text-slate-500 font-medium">Rows:</label>
+                  <select id="eqLedgerPageSize" aria-label="Ledger rows per page" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 focus:outline-none">
+                    <option value="10">10</option>
+                    <option value="25" selected>25</option>
+                    <option value="50">50</option>
+                    <option value="100">100</option>
+                  </select>
+                </div>
+
+                <span id="eqLedgerPageRangeText" class="text-slate-600 font-medium">Showing 0–0 of 0</span>
+              </div>
+
+              <div id="eqLedgerPageNavWrap" class="inline-flex items-center gap-1.5">
+                <button id="eqLedgerFirstPageBtn" type="button" class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-semibold transition disabled:opacity-40 disabled:pointer-events-none" title="First page" aria-label="First page">&laquo;</button>
+                <button id="eqLedgerPrevPageBtn" type="button" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-semibold transition disabled:opacity-40 disabled:pointer-events-none">Prev</button>
+                <span id="eqLedgerPageIndicator" class="px-2 py-1 font-bold text-slate-800">Page 1 of 1</span>
+                <button id="eqLedgerNextPageBtn" type="button" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-semibold transition disabled:opacity-40 disabled:pointer-events-none">Next</button>
+                <button id="eqLedgerLastPageBtn" type="button" class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-semibold transition disabled:opacity-40 disabled:pointer-events-none" title="Last page" aria-label="Last page">&raquo;</button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -1839,6 +1885,103 @@
 
       let appState = loadState();
       const charts = {};
+
+      // ---------------------------------------------------------------------
+      // EQUITY & DRAWDOWN LEDGER: PAGINATION (same behaviour as the Trade Journal)
+      // ---------------------------------------------------------------------
+      const EQ_LEDGER_PAGINATION_KEY = 'crt_equity_ledger_pagination_v1';
+      let eqLedgerPaginationEnabled = (() => {
+        try {
+          const saved = JSON.parse(localStorage.getItem(EQ_LEDGER_PAGINATION_KEY) || 'null');
+          return saved && typeof saved.enabled === 'boolean' ? saved.enabled : true;
+        } catch (e) { return true; }
+      })();
+      let eqLedgerPageSize = (() => {
+        try {
+          const saved = JSON.parse(localStorage.getItem(EQ_LEDGER_PAGINATION_KEY) || 'null');
+          return saved && [10, 25, 50, 100].includes(Number(saved.pageSize)) ? Number(saved.pageSize) : 25;
+        } catch (e) { return 25; }
+      })();
+      let eqLedgerCurrentPage = 1;
+      let eqLedgerTotalPages = 1;
+      let eqLedgerSeries = [];
+
+      function saveEqLedgerPaginationPrefs() {
+        try {
+          localStorage.setItem(EQ_LEDGER_PAGINATION_KEY, JSON.stringify({
+            enabled: eqLedgerPaginationEnabled,
+            pageSize: eqLedgerPageSize
+          }));
+        } catch (e) { /* ignore */ }
+      }
+
+      function syncEqLedgerPaginationToggleUI() {
+        const toggleBtn = document.getElementById('eqLedgerPaginationToggle');
+        const track = document.getElementById('eqLedgerPaginationTrack');
+        const thumb = document.getElementById('eqLedgerPaginationThumb');
+        const sizeEl = document.getElementById('eqLedgerPageSize');
+        if (sizeEl && String(sizeEl.value) !== String(eqLedgerPageSize)) sizeEl.value = String(eqLedgerPageSize);
+        if (!toggleBtn) return;
+        toggleBtn.setAttribute('aria-checked', String(eqLedgerPaginationEnabled));
+        if (eqLedgerPaginationEnabled) {
+          if (track) { track.classList.remove('bg-slate-300'); track.classList.add('bg-indigo-600'); }
+          if (thumb) { thumb.classList.remove('translate-x-0.5'); thumb.classList.add('translate-x-3.5'); }
+        } else {
+          if (track) { track.classList.remove('bg-indigo-600'); track.classList.add('bg-slate-300'); }
+          if (thumb) { thumb.classList.remove('translate-x-3.5'); thumb.classList.add('translate-x-0.5'); }
+        }
+      }
+
+      function renderEquityLedger() {
+        const eqBody = document.getElementById('equityLedgerBody');
+        if (!eqBody) return;
+        const series = eqLedgerSeries || [];
+        const total = series.length;
+
+        eqLedgerTotalPages = eqLedgerPaginationEnabled ? Math.max(1, Math.ceil(total / eqLedgerPageSize)) : 1;
+        if (eqLedgerCurrentPage > eqLedgerTotalPages) eqLedgerCurrentPage = eqLedgerTotalPages;
+        if (eqLedgerCurrentPage < 1) eqLedgerCurrentPage = 1;
+
+        const startIdx = eqLedgerPaginationEnabled ? (eqLedgerCurrentPage - 1) * eqLedgerPageSize : 0;
+        const endIdx = eqLedgerPaginationEnabled ? Math.min(startIdx + eqLedgerPageSize, total) : total;
+        const pageRows = series.slice(startIdx, endIdx);
+
+        const navWrap = document.getElementById('eqLedgerPageNavWrap');
+        const sizeWrap = document.getElementById('eqLedgerPageSizeWrap');
+        if (navWrap) navWrap.classList.toggle('hidden', !eqLedgerPaginationEnabled);
+        if (sizeWrap) sizeWrap.classList.toggle('hidden', !eqLedgerPaginationEnabled);
+
+        const rangeEl = document.getElementById('eqLedgerPageRangeText');
+        if (rangeEl) {
+          rangeEl.textContent = total === 0
+            ? 'Showing 0 of 0'
+            : (!eqLedgerPaginationEnabled ? `Showing all ${total} closed trades` : `Showing ${startIdx + 1}–${endIdx} of ${total}`);
+        }
+        const indEl = document.getElementById('eqLedgerPageIndicator');
+        if (indEl) indEl.textContent = `Page ${eqLedgerCurrentPage} of ${eqLedgerTotalPages}`;
+        const atStart = eqLedgerCurrentPage <= 1 || total === 0;
+        const atEnd = eqLedgerCurrentPage >= eqLedgerTotalPages || total === 0;
+        [['eqLedgerFirstPageBtn', atStart], ['eqLedgerPrevPageBtn', atStart], ['eqLedgerNextPageBtn', atEnd], ['eqLedgerLastPageBtn', atEnd]].forEach(([id, dis]) => {
+          const b = document.getElementById(id);
+          if (b) b.disabled = dis;
+        });
+
+        eqBody.innerHTML = pageRows.map((pt, idx) => {
+          const zebra = idx % 2 === 1 ? 'bg-slate-50/80' : 'bg-white';
+          const rColor = pt.realizedR > 0 ? 'text-emerald-600 font-bold' : pt.realizedR < 0 ? 'text-rose-600 font-bold' : 'text-slate-500';
+          return `
+            <tr class="${zebra}">
+              <td class="py-2 px-3 font-semibold text-slate-600">${pt.index}</td>
+              <td class="py-2 px-3 text-slate-800">${pt.date}</td>
+              <td class="py-2 px-3 font-bold text-slate-900">${pt.pair}</td>
+              <td class="py-2 px-3"><span class="px-2 py-0.5 rounded text-[11px] font-bold ${pt.outcome === 'Profit' ? 'bg-emerald-100 text-emerald-700' : pt.outcome === 'Loss' ? 'bg-rose-100 text-rose-700' : 'bg-slate-200 text-slate-700'}">${pt.outcome}</span></td>
+              <td class="py-2 px-3 text-right ${rColor}">${formatSignedR(pt.realizedR)}</td>
+              <td class="py-2 px-3 text-right font-bold text-indigo-700">${formatSignedR(pt.cumR)}</td>
+              <td class="py-2 px-3 text-right font-semibold text-rose-600">${pt.drawdownR.toFixed(2)}R</td>
+            </tr>
+          `;
+        }).join('');
+      }
 
       // ---------------------------------------------------------------------
       // STORAGE & NOTIFICATIONS
@@ -2510,6 +2653,8 @@
 
           const { x, y } = ptEl.getProps(['x', 'y'], true);
           if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+          const eqArea = chart.chartArea;
+          if (eqArea && (x < eqArea.left - 1 || x > eqArea.right + 1)) return;
 
           const now = performance.now();
           const period = 1800; // 1.8s smooth pulse cycle
@@ -2566,6 +2711,200 @@
       };
       if (typeof Chart !== 'undefined' && Chart.register) {
         Chart.register(eqLivePulsePlugin);
+      }
+
+      // ---------------------------------------------------------------------
+      // EQUITY CURVE PAN / ZOOM ENGINE (drag, Ctrl+wheel / trackpad pinch, buttons, overview strip)
+      // ---------------------------------------------------------------------
+      const EQ_PAD = 0.35;
+
+      const eqCrosshairPlugin = {
+        id: 'eqCrosshair',
+        afterDatasetsDraw(chart) {
+          if (chart.canvas.id !== 'chartEquityEnvelope') return;
+          if ((window.__eqViewMode || 'curve') !== 'curve') return;
+          const active = chart.tooltip && chart.tooltip.getActiveElements ? chart.tooltip.getActiveElements() : [];
+          if (!active.length) return;
+          const x = active[0].element.x;
+          const a = chart.chartArea;
+          if (!a || !Number.isFinite(x) || x < a.left || x > a.right) return;
+          const c = chart.ctx;
+          c.save();
+          c.beginPath();
+          c.setLineDash([4, 4]);
+          c.lineWidth = 1;
+          c.strokeStyle = isDarkMode() ? 'rgba(148,163,184,0.55)' : 'rgba(100,116,139,0.55)';
+          c.moveTo(x, a.top);
+          c.lineTo(x, a.bottom);
+          c.stroke();
+          c.restore();
+        }
+      };
+      if (typeof Chart !== 'undefined' && Chart.register) {
+        Chart.register(eqCrosshairPlugin);
+      }
+
+      function eqWinNow() {
+        const ch = charts['chartEquityEnvelope'];
+        const sx = ch && ch.scales && ch.scales.x;
+        if (!sx || sx.type !== 'linear' || !ch.chartArea) return null;
+        return { ch, sx, lo: sx.min + EQ_PAD, hi: sx.max - EQ_PAD };
+      }
+
+      function eqApplyWindow(lo, hi) {
+        const info = window.__eqPZinfo;
+        const ch = charts['chartEquityEnvelope'];
+        if (!info || !ch || info.n < 2 || window.__eqViewMode !== 'curve') return;
+        const maxIdx = info.n - 1;
+        const span = Math.max(Math.min(8, maxIdx), Math.min(maxIdx, hi - lo));
+        const nlo = Math.max(0, Math.min(maxIdx - span, lo));
+        window.__eqUserWin = { min: nlo, max: nlo + span, n: info.n };
+        ch.options.scales.x.min = nlo - EQ_PAD;
+        ch.options.scales.x.max = nlo + span + EQ_PAD;
+        ch.update('none');
+        eqDrawMini();
+      }
+
+      function eqZoomBy(factor, centerIdx) {
+        const w = eqWinNow();
+        if (!w) return;
+        const span = (w.hi - w.lo) * factor;
+        const c = centerIdx == null ? (w.lo + w.hi) / 2 : centerIdx;
+        const k = (c - w.lo) / ((w.hi - w.lo) || 1);
+        eqApplyWindow(c - k * span, c - k * span + span);
+      }
+
+      function eqBindPanZoom(canvas) {
+        if (!canvas || canvas.dataset.pzBound) return;
+        canvas.dataset.pzBound = '1';
+        canvas.style.touchAction = 'pan-y';
+        canvas.style.cursor = 'grab';
+        let drag = null;
+        canvas.addEventListener('pointerdown', (e) => {
+          const w = eqWinNow();
+          if (!w || window.__eqViewMode !== 'curve' || e.button > 0) return;
+          drag = { x: e.clientX, lo: w.lo, hi: w.hi };
+          try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+          canvas.style.cursor = 'grabbing';
+        });
+        canvas.addEventListener('pointermove', (e) => {
+          if (!drag) return;
+          const w = eqWinNow();
+          if (!w) return;
+          const width = (w.ch.chartArea.right - w.ch.chartArea.left) || 1;
+          const di = -(e.clientX - drag.x) / width * (w.sx.max - w.sx.min);
+          eqApplyWindow(drag.lo + di, drag.hi + di);
+        });
+        const end = () => { drag = null; canvas.style.cursor = 'grab'; };
+        canvas.addEventListener('pointerup', end);
+        canvas.addEventListener('pointercancel', end);
+        canvas.addEventListener('wheel', (e) => {
+          const w = eqWinNow();
+          if (!w || window.__eqViewMode !== 'curve') return;
+          if (e.ctrlKey || e.metaKey) {
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            eqZoomBy(Math.exp(e.deltaY * 0.002), w.sx.getValueForPixel(e.clientX - rect.left));
+          } else if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+            e.preventDefault();
+            const width = (w.ch.chartArea.right - w.ch.chartArea.left) || 1;
+            const di = e.deltaX / width * (w.sx.max - w.sx.min);
+            eqApplyWindow(w.lo + di, w.hi + di);
+          }
+        }, { passive: false });
+        canvas.addEventListener('dblclick', () => {
+          window.__eqUserWin = null;
+          if (lastAnalytics) renderAllCharts(lastAnalytics);
+        });
+        const zin = document.getElementById('eqZoomInBtn');
+        const zout = document.getElementById('eqZoomOutBtn');
+        const zrst = document.getElementById('eqZoomResetBtn');
+        if (zin) zin.addEventListener('click', () => eqZoomBy(1 / 1.6));
+        if (zout) zout.addEventListener('click', () => eqZoomBy(1.6));
+        if (zrst) zrst.addEventListener('click', () => {
+          window.__eqUserWin = null;
+          if (lastAnalytics) renderAllCharts(lastAnalytics);
+        });
+        window.addEventListener('resize', () => eqDrawMini());
+      }
+
+      function eqBindMini(c) {
+        if (!c || c.dataset.pzBound) return;
+        c.dataset.pzBound = '1';
+        let mode = null;
+        let grab = 0;
+        const idxAt = (e) => {
+          const info = window.__eqPZinfo;
+          const r = c.getBoundingClientRect();
+          return Math.max(0, Math.min(info.n - 1, (e.clientX - r.left) / (r.width || 1) * (info.n - 1)));
+        };
+        c.addEventListener('pointerdown', (e) => {
+          const info = window.__eqPZinfo;
+          const w = eqWinNow();
+          if (!info || !w || info.n < 2 || window.__eqViewMode !== 'curve') return;
+          const v = idxAt(e);
+          const pxPer = c.getBoundingClientRect().width / (info.n - 1);
+          try { c.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+          if (Math.abs(v - w.lo) * pxPer < 9) mode = 'l';
+          else if (Math.abs(v - w.hi) * pxPer < 9) mode = 'r';
+          else if (v > w.lo && v < w.hi) { mode = 'm'; grab = v - w.lo; }
+          else { const s = w.hi - w.lo; eqApplyWindow(v - s / 2, v + s / 2); mode = 'm'; grab = s / 2; }
+        });
+        c.addEventListener('pointermove', (e) => {
+          if (!mode) return;
+          const w = eqWinNow();
+          if (!w) return;
+          const v = idxAt(e);
+          if (mode === 'm') { const s = w.hi - w.lo; eqApplyWindow(v - grab, v - grab + s); }
+          else if (mode === 'l') eqApplyWindow(Math.min(v, w.hi - 8), w.hi);
+          else eqApplyWindow(w.lo, Math.max(v, w.lo + 8));
+        });
+        const end = () => { mode = null; };
+        c.addEventListener('pointerup', end);
+        c.addEventListener('pointercancel', end);
+      }
+
+      function eqDrawMini() {
+        const c = document.getElementById('eqMiniMap');
+        const info = window.__eqPZinfo;
+        const w = eqWinNow();
+        if (!c || !info || !w || info.n < 2) return;
+        const r = c.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        const dpr = window.devicePixelRatio || 1;
+        c.width = Math.round(r.width * dpr);
+        c.height = Math.round(r.height * dpr);
+        const g = c.getContext('2d');
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const W = r.width, H = r.height, m = 5, eq = info.eq;
+        let mn = 0, mx = 0;
+        for (let i = 0; i < eq.length; i++) { if (eq[i] < mn) mn = eq[i]; if (eq[i] > mx) mx = eq[i]; }
+        const X = (i) => i / (info.n - 1) * W;
+        const Y = (v) => H - m - (v - mn) / ((mx - mn) || 1) * (H - 2 * m);
+        g.beginPath();
+        g.moveTo(0, H);
+        for (let i = 0; i < eq.length; i++) g.lineTo(X(i), Y(eq[i]));
+        g.lineTo(W, H);
+        g.closePath();
+        g.fillStyle = 'rgba(79, 70, 229, 0.12)';
+        g.fill();
+        g.beginPath();
+        for (let i = 0; i < eq.length; i++) { if (i) g.lineTo(X(i), Y(eq[i])); else g.moveTo(X(i), Y(eq[i])); }
+        g.strokeStyle = '#4F46E5';
+        g.lineWidth = 1.4;
+        g.stroke();
+        g.fillStyle = '#E11D48';
+        (info.loss || []).forEach(i => { g.beginPath(); g.arc(X(i), Y(eq[i]), 2.2, 0, Math.PI * 2); g.fill(); });
+        const a = X(w.lo), b = X(w.hi);
+        g.fillStyle = isDarkMode() ? 'rgba(0,0,0,0.42)' : 'rgba(15,23,42,0.10)';
+        g.fillRect(0, 0, a, H);
+        g.fillRect(b, 0, W - b, H);
+        g.strokeStyle = '#4F46E5';
+        g.lineWidth = 1.5;
+        g.strokeRect(a + 0.75, 0.75, Math.max(2, b - a - 1.5), H - 1.5);
+        g.fillStyle = '#4F46E5';
+        g.fillRect(a - 1.5, H / 2 - 8, 4, 16);
+        g.fillRect(b - 2.5, H / 2 - 8, 4, 16);
       }
 
       function upsertChart(id, config) {
@@ -2903,7 +3242,7 @@
         // 13. High-Watermark Envelope & Multi-Drawdown Stress View (Unified Single-Axis Canvas)
         window.__eqRangeMode = window.__eqRangeMode || 'all';
         window.__eqViewMode = window.__eqViewMode || 'curve';
-        window.__eqStressSubMode = window.__eqStressSubMode || 'overlay';
+        window.__eqStressSubMode = window.__eqStressSubMode || 'trajectory';
         window.__eqMaxDdCycleIdx = window.__eqMaxDdCycleIdx || 0;
         window.__eqMaxDdPinned = Boolean(window.__eqMaxDdPinned);
 
@@ -2951,6 +3290,7 @@
               eqCustomWrapEl.classList.toggle('hidden', eqDatePresetEl.value !== 'CUSTOM');
             }
             window.__eqMaxDdCycleIdx = 0;
+            window.__eqUserWin = null;
             if (lastAnalytics) renderAllCharts(lastAnalytics);
           };
           eqDatePresetEl.addEventListener('change', onEqDateChange);
@@ -3127,6 +3467,7 @@
           rangeWrap.querySelectorAll('.eq-range-btn').forEach(btn => {
             btn.addEventListener('click', () => {
               const clickedRange = btn.getAttribute('data-eq-range') || 'all';
+              window.__eqUserWin = null;
               const totalLosses = window.__eqLossCount || 0;
               if (clickedRange === 'maxdd') {
                 if (window.__eqRangeMode === 'maxdd' && totalLosses > 1) {
@@ -3155,6 +3496,8 @@
         if (legendPills) {
           legendPills.classList.toggle('hidden', window.__eqViewMode === 'stress');
         }
+        const eqPzExtras = document.getElementById('eqPanZoomExtras');
+        if (eqPzExtras) eqPzExtras.classList.toggle('hidden', window.__eqViewMode === 'stress');
 
         // Manage Stress Sub-View Dropdown visibility & state
         const stressSubWrap = document.getElementById('eqStressSubControls');
@@ -3164,17 +3507,17 @@
           if (!stressSubSelect.dataset.bound) {
             stressSubSelect.dataset.bound = '1';
             stressSubSelect.addEventListener('change', (e) => {
-              window.__eqStressSubMode = e.target.value || 'overlay';
+              window.__eqStressSubMode = e.target.value || 'trajectory';
               if (lastAnalytics) renderAllCharts(lastAnalytics);
             });
           }
-          stressSubSelect.value = window.__eqStressSubMode || 'overlay';
+          stressSubSelect.value = window.__eqStressSubMode || 'trajectory';
         }
 
         // MODE B: MULTI-DRAWDOWN STRESS VIEW (Overlay Curves | Episode Stems | Recovery Matrix)
         if (window.__eqViewMode === 'stress') {
           const palette = ['#E11D48', '#4F46E5', '#D97706', '#0284C7', '#7C3AED', '#059669'];
-          const subMode = window.__eqStressSubMode || 'overlay';
+          const subMode = window.__eqStressSubMode || 'trajectory';
 
           // SUB-VIEW 2: EPISODE STEMS (Grouped Dumbbell / Lollipop Comparison)
           if (subMode === 'stems') {
@@ -3772,21 +4115,37 @@
         if (chartTitleEl) chartTitleEl.textContent = 'Equity Curve & High-Watermark Drawdown Envelope';
         if (chartSubEl) chartSubEl.textContent = 'Unified R-axis: Dashed ceiling tracks Peak Equity; crimson shading highlights underwater drawdown zones';
 
-        let viewSeries = enrichedEq;
-        if (window.__eqRangeMode === '100' && enrichedEq.length > 100) {
-          viewSeries = enrichedEq.slice(-100);
-        } else if (window.__eqRangeMode === '50' && enrichedEq.length > 50) {
-          viewSeries = enrichedEq.slice(-50);
+        // The full series always feeds the chart. Range presets, dragging and zooming only move the visible X window.
+        const viewSeries = enrichedEq;
+        const nAll = viewSeries.length;
+        let winLo = 0;
+        let winHi = Math.max(0, nAll - 1);
+        if (window.__eqRangeMode === '100' && nAll > 100) {
+          winLo = nAll - 100;
+        } else if (window.__eqRangeMode === '50' && nAll > 50) {
+          winLo = nAll - 50;
         } else if (window.__eqRangeMode === 'maxdd' && activeLossIdx >= 0) {
-          const start = Math.max(0, activeLossIdx - 12);
-          const end = Math.min(enrichedEq.length, activeLossIdx + 15);
-          viewSeries = enrichedEq.slice(start, end);
+          winLo = Math.max(0, activeLossIdx - 12);
+          winHi = Math.min(nAll - 1, activeLossIdx + 14);
         }
+        const userWin = window.__eqUserWin;
+        if (userWin && userWin.n === nAll) {
+          winLo = userWin.min;
+          winHi = userWin.max;
+        }
+        window.__eqPZinfo = { n: nAll, eq: viewSeries.map(pt => pt.cumR), loss: lossIndices.slice() };
 
-        const eqLabels = viewSeries.map(pt => `#${pt.tradeNum} (${pt.shortDate})`);
-        const eqData = viewSeries.map(pt => Number(pt.cumR.toFixed(2)));
-        const peakData = viewSeries.map(pt => Number(pt.peakR.toFixed(2)));
-        const denseSeries = eqLabels.length > 45;
+        const eqData = viewSeries.map((pt, i) => ({ x: i, y: Number(pt.cumR.toFixed(2)) }));
+        const peakData = viewSeries.map((pt, i) => ({ x: i, y: Number(pt.peakR.toFixed(2)) }));
+
+        // Pixels available per trade at the current zoom level (drives marker size)
+        const eqPxPer = (c) => {
+          const ch = c.chart;
+          const sx = ch.scales && ch.scales.x;
+          const area = ch.chartArea;
+          if (!sx || !area) return 10;
+          return (area.right - area.left) / Math.max(1, sx.max - sx.min);
+        };
 
         const activeLossTradeNum = (window.__eqRangeMode === 'maxdd' && activeLossIdx >= 0) ? enrichedEq[activeLossIdx].tradeNum : -1;
         const isHighlightedLoss = (pt) => (pt.tradeNum === activeLossTradeNum) || (window.__eqMaxDdPinned && deepestDd < -1e-6 && Math.abs(pt.drawdownR - deepestDd) < 1e-4);
@@ -3797,7 +4156,6 @@
           type: 'line',
           _eqLastIsDrawdown: lastPtIsDrawdown,
           data: {
-            labels: eqLabels,
             datasets: [
               {
                 label: 'High-Watermark (Peak R)',
@@ -3823,11 +4181,27 @@
                   above: 'rgba(79, 70, 229, 0.06)',
                   below: window.__eqMaxDdPinned ? 'rgba(225, 29, 72, 0.42)' : 'rgba(225, 29, 72, 0.26)'
                 },
-                pointRadius: viewSeries.map((pt, idx) => idx === lastViewIdx ? 6 : (isHighlightedLoss(pt) ? 8.5 : (pt.drawdownR < 0 ? (denseSeries ? 3.5 : 6) : (denseSeries ? 1.5 : 4.5)))),
+                pointRadius: (c) => {
+                  const i = c.dataIndex;
+                  const pt = viewSeries[i];
+                  if (!pt) return 0;
+                  if (i === lastViewIdx) return 6;
+                  if (isHighlightedLoss(pt)) return 8.5;
+                  const px = eqPxPer(c);
+                  if (pt.drawdownR < 0) return px >= 16 ? 6 : (px >= 8 ? 4.5 : 3.5);
+                  return px >= 16 ? 4.5 : (px >= 8 ? 3 : (px >= 4 ? 1.8 : 0));
+                },
                 pointHoverRadius: 9,
                 pointBackgroundColor: viewSeries.map((pt, idx) => idx === lastViewIdx ? (pt.drawdownR < 0 ? '#E11D48' : '#10B981') : (pt.drawdownR < 0 ? '#E11D48' : '#4F46E5')),
                 pointBorderColor: viewSeries.map((pt, idx) => (idx !== lastViewIdx && isHighlightedLoss(pt)) ? '#FACC15' : chartTheme().surface),
-                pointBorderWidth: viewSeries.map((pt, idx) => idx === lastViewIdx ? 2 : (isHighlightedLoss(pt) ? 3 : (denseSeries ? 1 : 2))),
+                pointBorderWidth: (c) => {
+                  const i = c.dataIndex;
+                  const pt = viewSeries[i];
+                  if (!pt) return 1;
+                  if (i === lastViewIdx) return 2;
+                  if (isHighlightedLoss(pt)) return 3;
+                  return eqPxPer(c) >= 8 ? 2 : 1;
+                },
                 order: 1
               }
             ]
@@ -3846,7 +4220,7 @@
                   title: (items) => {
                     if (!items.length) return '';
                     const pt = viewSeries[items[0].dataIndex];
-                    return pt ? `#${pt.tradeNum} (${pt.shortDate}) • ${pt.pair} (${pt.outcome})` : items[0].label;
+                    return pt ? `#${pt.tradeNum} (${pt.shortDate}) • ${pt.pair} (${pt.outcome})` : '';
                   },
                   label: (ctx) => {
                     const pt = viewSeries[ctx.dataIndex];
@@ -3867,15 +4241,28 @@
             },
             scales: {
               x: {
+                type: 'linear',
+                min: nAll > 1 ? winLo - EQ_PAD : undefined,
+                max: nAll > 1 ? winHi + EQ_PAD : undefined,
                 grid: { display: false },
                 ticks: {
                   color: chartTheme().mid,
                   font: { family: 'Inter', size: 11, weight: '600' },
-                  maxRotation: 45,
-                  minRotation: 0
+                  precision: 0,
+                  maxRotation: 0,
+                  minRotation: 0,
+                  autoSkip: true,
+                  autoSkipPadding: 14,
+                  maxTicksLimit: 12,
+                  callback: (v) => {
+                    const r = Math.round(v);
+                    const pt = viewSeries[r];
+                    return (pt && Math.abs(v - r) < 1e-6) ? [`#${pt.tradeNum}`, pt.shortDate] : '';
+                  }
                 }
               },
               y: {
+                grace: '8%',
                 grid: { color: chartTheme().grid },
                 border: { display: false },
                 ticks: {
@@ -3887,6 +4274,10 @@
             }
           }
         });
+
+        eqBindPanZoom(document.getElementById('chartEquityEnvelope'));
+        eqBindMini(document.getElementById('eqMiniMap'));
+        eqDrawMini();
       }
 
       // ---------------------------------------------------------------------
@@ -4187,22 +4578,8 @@
         document.getElementById('kpiWinLossCount').textContent = `${a.winsTotal}W / ${a.lossesTotal}L closed trades`;
         document.getElementById('equityLedgerCountBadge').textContent = `${a.equitySeries.length} closed`;
 
-        const eqBody = document.getElementById('equityLedgerBody');
-        eqBody.innerHTML = a.equitySeries.map((pt, idx) => {
-          const zebra = idx % 2 === 1 ? 'bg-slate-50/80' : 'bg-white';
-          const rColor = pt.realizedR > 0 ? 'text-emerald-600 font-bold' : pt.realizedR < 0 ? 'text-rose-600 font-bold' : 'text-slate-500';
-          return `
-            <tr class="${zebra}">
-              <td class="py-2 px-3 font-semibold text-slate-600">${pt.index}</td>
-              <td class="py-2 px-3 text-slate-800">${pt.date}</td>
-              <td class="py-2 px-3 font-bold text-slate-900">${pt.pair}</td>
-              <td class="py-2 px-3"><span class="px-2 py-0.5 rounded text-[11px] font-bold ${pt.outcome === 'Profit' ? 'bg-emerald-100 text-emerald-700' : pt.outcome === 'Loss' ? 'bg-rose-100 text-rose-700' : 'bg-slate-200 text-slate-700'}">${pt.outcome}</span></td>
-              <td class="py-2 px-3 text-right ${rColor}">${formatSignedR(pt.realizedR)}</td>
-              <td class="py-2 px-3 text-right font-bold text-indigo-700">${formatSignedR(pt.cumR)}</td>
-              <td class="py-2 px-3 text-right font-semibold text-rose-600">${pt.drawdownR.toFixed(2)}R</td>
-            </tr>
-          `;
-        }).join('');
+        eqLedgerSeries = a.equitySeries;
+        renderEquityLedger();
 
         renderCalendarHeatmap(a);
         renderAllCharts(a);
@@ -6224,6 +6601,36 @@
           const isHidden = wrap.classList.contains('hidden');
           wrap.classList.toggle('hidden');
           chev.textContent = isHidden ? 'Hide Table ▲' : 'Show Table ▼';
+        });
+
+        // Equity Ledger Pagination Controls
+        syncEqLedgerPaginationToggleUI();
+        document.getElementById('eqLedgerPaginationToggle').addEventListener('click', () => {
+          eqLedgerPaginationEnabled = !eqLedgerPaginationEnabled;
+          eqLedgerCurrentPage = 1;
+          saveEqLedgerPaginationPrefs();
+          syncEqLedgerPaginationToggleUI();
+          renderEquityLedger();
+        });
+        document.getElementById('eqLedgerPageSize').addEventListener('change', (e) => {
+          eqLedgerPageSize = parseInt(e.target.value, 10) || 25;
+          eqLedgerCurrentPage = 1;
+          saveEqLedgerPaginationPrefs();
+          renderEquityLedger();
+        });
+        document.getElementById('eqLedgerFirstPageBtn').addEventListener('click', () => {
+          eqLedgerCurrentPage = 1;
+          renderEquityLedger();
+        });
+        document.getElementById('eqLedgerPrevPageBtn').addEventListener('click', () => {
+          if (eqLedgerCurrentPage > 1) { eqLedgerCurrentPage -= 1; renderEquityLedger(); }
+        });
+        document.getElementById('eqLedgerNextPageBtn').addEventListener('click', () => {
+          if (eqLedgerCurrentPage < eqLedgerTotalPages) { eqLedgerCurrentPage += 1; renderEquityLedger(); }
+        });
+        document.getElementById('eqLedgerLastPageBtn').addEventListener('click', () => {
+          eqLedgerCurrentPage = eqLedgerTotalPages;
+          renderEquityLedger();
         });
 
         // Risk Calculator Inputs
