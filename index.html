@@ -378,12 +378,146 @@
     .side-backdrop { position: fixed; inset: 0; z-index: 29; background: rgba(2,6,23,.35); opacity: 0; pointer-events: none; transition: opacity .2s ease; }
     .side-backdrop.is-open { opacity: 1; pointer-events: auto; }
 
+    /* ===== Glassmorphism skin for the sidebar (frosted, translucent, soft sheen) ===== */
+    .side-nav {
+      background:
+        radial-gradient(120% 55% at 0% 0%, rgba(129,140,248,.30), transparent 62%),
+        radial-gradient(110% 50% at 100% 100%, rgba(56,189,248,.18), transparent 62%),
+        linear-gradient(180deg, rgba(30,41,75,.55), rgba(15,23,42,.50));
+      -webkit-backdrop-filter: blur(12px) saturate(165%);
+      backdrop-filter: blur(12px) saturate(165%);
+      border-right: 1px solid rgba(255,255,255,.12);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.10), inset -1px 0 0 rgba(255,255,255,.04);
+    }
+    .side-nav.is-open { box-shadow: 10px 0 40px rgba(2,6,23,.45), inset 0 1px 0 rgba(255,255,255,.10), inset -1px 0 0 rgba(255,255,255,.04); }
+    .side-list { border-top-color: rgba(255,255,255,.12); }
+    .side-item { color: #E2E8F0; }
+    .side-item:hover { background: rgba(255,255,255,.09); border-color: rgba(255,255,255,.10); color: #fff; }
+    .side-item.is-active {
+      background: linear-gradient(135deg, rgba(129,140,248,.92), rgba(79,70,229,.82));
+      border-color: rgba(199,210,254,.40); color: #fff;
+      box-shadow: 0 6px 18px rgba(79,70,229,.40), inset 0 1px 0 rgba(255,255,255,.30);
+    }
+    .side-brand { color: rgba(226,232,240,.70); }
+    @media (hover: hover) {
+      .side-nav:not(.is-open) .side-item[data-tip]:hover::after {
+        background: rgba(15,23,42,.72); border: 1px solid rgba(255,255,255,.16);
+        -webkit-backdrop-filter: blur(10px) saturate(160%); backdrop-filter: blur(10px) saturate(160%);
+        box-shadow: 0 8px 24px rgba(2,6,23,.45), inset 0 1px 0 rgba(255,255,255,.10);
+      }
+    }
+    .side-backdrop { -webkit-backdrop-filter: blur(1.5px); backdrop-filter: blur(1.5px); }
+    /* Fallbacks: no blur support, or the user asked the OS for less transparency */
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      .side-nav { background: #0F172A; }
+    }
+    @media (prefers-reduced-transparency: reduce) {
+      .side-nav { background: #0F172A; -webkit-backdrop-filter: none; backdrop-filter: none; }
+    }
+
+    /* ----- Light mode: frosted white glass (dark mode keeps the smoked-glass look above) ----- */
+    html:not(.dark) .side-nav {
+      background:
+        radial-gradient(120% 55% at 0% 0%, rgba(129,140,248,.20), transparent 62%),
+        radial-gradient(110% 50% at 100% 100%, rgba(56,189,248,.14), transparent 62%),
+        linear-gradient(180deg, rgba(255,255,255,.78), rgba(241,245,249,.62));
+      -webkit-backdrop-filter: blur(12px) saturate(180%);
+      backdrop-filter: blur(12px) saturate(180%);
+      border-right: 1px solid rgba(255,255,255,.75);
+      box-shadow: 1px 0 0 rgba(15,23,42,.08), inset 0 1px 0 rgba(255,255,255,.90), 0 0 24px rgba(15,23,42,.06);
+      color: #334155;
+    }
+    html:not(.dark) .side-nav.is-open {
+      box-shadow: 1px 0 0 rgba(15,23,42,.08), 12px 0 40px rgba(15,23,42,.14), inset 0 1px 0 rgba(255,255,255,.90);
+    }
+    html:not(.dark) .side-list { border-top-color: rgba(15,23,42,.10); }
+    html:not(.dark) .side-item { color: #334155; }
+    html:not(.dark) .side-item:hover { background: rgba(79,70,229,.08); border-color: rgba(79,70,229,.14); color: #1E1B4B; }
+    html:not(.dark) .side-item:focus-visible { outline-color: #4F46E5; }
+    html:not(.dark) .side-item.is-active {
+      background: linear-gradient(135deg, rgba(99,102,241,.95), rgba(79,70,229,.90));
+      border-color: rgba(255,255,255,.55); color: #fff;
+      box-shadow: 0 6px 16px rgba(79,70,229,.30), inset 0 1px 0 rgba(255,255,255,.35);
+    }
+    html:not(.dark) .side-brand { color: #64748B; }
+    @media (hover: hover) {
+      html:not(.dark) .side-nav:not(.is-open) .side-item[data-tip]:hover::after {
+        background: rgba(255,255,255,.82); border: 1px solid rgba(15,23,42,.10); color: #1E293B;
+        box-shadow: 0 8px 24px rgba(15,23,42,.15), inset 0 1px 0 rgba(255,255,255,.90);
+      }
+    }
+    html:not(.dark) .side-backdrop { background: rgba(15,23,42,.18); }
+    @media (max-width: 767px) {
+      html:not(.dark) .side-nav, html:not(.dark) .side-nav.is-open {
+        border-top: 1px solid rgba(255,255,255,.80);
+        box-shadow: 0 -1px 0 rgba(15,23,42,.08), 0 -8px 24px rgba(15,23,42,.10);
+      }
+    }
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      html:not(.dark) .side-nav { background: #F8FAFC; }
+    }
+    @media (prefers-reduced-transparency: reduce) {
+      html:not(.dark) .side-nav { background: #F8FAFC; -webkit-backdrop-filter: none; backdrop-filter: none; }
+    }
+
+    /* ===== Glassmorphism top header (sticky on wide screens so content scrolls under the glass) ===== */
+    #topHeader {
+      position: relative; z-index: 25;
+      background:
+        radial-gradient(60% 150% at 0% 0%, rgba(129,140,248,.30), transparent 62%),
+        radial-gradient(50% 150% at 100% 100%, rgba(56,189,248,.16), transparent 62%),
+        linear-gradient(180deg, rgba(30,41,75,.64), rgba(15,23,42,.60));
+      -webkit-backdrop-filter: blur(12px) saturate(165%);
+      backdrop-filter: blur(12px) saturate(165%);
+      border-bottom-color: rgba(99,102,241,.85);
+      box-shadow: 0 10px 30px rgba(2,6,23,.25), inset 0 1px 0 rgba(255,255,255,.10);
+    }
+    @media (min-width: 1280px) { #topHeader { position: sticky; top: 0; } }
+    #topHeader [class*="bg-slate-800"] { background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.14); }
+    #topHeader [class*="hover:bg-slate-700"]:hover { background: rgba(255,255,255,.15); }
+    #topHeader #resetSampleBtn:hover { background: rgba(190,18,60,.28); border-color: rgba(251,113,133,.55); }
+    #topHeader span.w-px { background: rgba(255,255,255,.16); }
+
+    /* Light mode: frosted white header to match the sidebar */
+    html:not(.dark) #topHeader {
+      background:
+        radial-gradient(60% 150% at 0% 0%, rgba(129,140,248,.20), transparent 62%),
+        radial-gradient(50% 150% at 100% 100%, rgba(56,189,248,.14), transparent 62%),
+        linear-gradient(180deg, rgba(255,255,255,.80), rgba(241,245,249,.66));
+      -webkit-backdrop-filter: blur(12px) saturate(180%);
+      backdrop-filter: blur(12px) saturate(180%);
+      border-bottom-color: rgba(79,70,229,.80);
+      box-shadow: 0 8px 28px rgba(15,23,42,.10), inset 0 1px 0 rgba(255,255,255,.90);
+      color: #0F172A;
+    }
+    html:not(.dark) #topHeader h1 { color: #0F172A; }
+    html:not(.dark) #topHeader p { color: #64748B; }
+    html:not(.dark) #topHeader .text-emerald-400 { color: #059669; }
+    html:not(.dark) #topHeader [class*="bg-slate-800"] { background: rgba(255,255,255,.72); border-color: rgba(15,23,42,.14); }
+    html:not(.dark) #topHeader [class*="text-slate-100"] { color: #1E293B; }
+    html:not(.dark) #topHeader [class*="text-slate-300"] { color: #475569; }
+    html:not(.dark) #topHeader [class*="hover:bg-slate-700"]:hover { background: rgba(79,70,229,.10); border-color: rgba(79,70,229,.30); }
+    html:not(.dark) #topHeader #resetSampleBtn:hover { background: rgba(225,29,72,.10); border-color: rgba(225,29,72,.40); color: #BE123C; }
+    html:not(.dark) #topHeader span.w-px { background: rgba(15,23,42,.16); }
+    html:not(.dark) #topHeader .text-sky-400 { color: #0284C7; }
+    html:not(.dark) #topHeader .text-amber-400 { color: #D97706; }
+    html:not(.dark) #topHeader .text-violet-300 { color: #7C3AED; }
+
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      #topHeader { background: #0F172A; }
+      html:not(.dark) #topHeader { background: #F8FAFC; }
+    }
+    @media (prefers-reduced-transparency: reduce) {
+      #topHeader { background: #0F172A; -webkit-backdrop-filter: none; backdrop-filter: none; }
+      html:not(.dark) #topHeader { background: #F8FAFC; }
+    }
+
     /* Mobile: bottom nav bar instead of a side rail */
     @media (max-width: 767px) {
       body { padding-left: 0; padding-bottom: 64px; }
       .side-nav, .side-nav.is-open {
         top: auto; right: 0; width: 100%; height: 60px; flex-direction: row; padding: 6px 8px;
-        border-right: 0; border-top: 1px solid #1E293B; box-shadow: 0 -6px 20px rgba(2,6,23,.35);
+        border-right: 0; border-top: 1px solid rgba(255,255,255,.14); box-shadow: 0 -6px 24px rgba(2,6,23,.35), inset 0 1px 0 rgba(255,255,255,.08);
       }
       .side-toggle, .side-backdrop { display: none; }
       .side-list { flex-direction: row; width: 100%; margin: 0; padding: 0; border: 0; gap: 4px; }
@@ -656,7 +790,7 @@
   </aside>
 
   <!-- Executive Midnight Navy Header -->
-  <header class="bg-[#0F172A] text-white border-b-4 border-[#4F46E5] shadow-sm">
+  <header id="topHeader" class="bg-[#0F172A] text-white border-b-4 border-[#4F46E5] shadow-sm">
     <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
       <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
         <!-- Brand & Compact Live Badge -->
